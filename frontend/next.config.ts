@@ -15,6 +15,17 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: projectRoot,
   },
+  // The apex domain serves the same Worker; send it to the canonical www host (Vercel used to do this)
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "tahouse.net" }],
+        destination: "https://www.tahouse.net/:path*",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

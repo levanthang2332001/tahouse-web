@@ -11,6 +11,16 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Production hostnames. Worker routes on the proxied zone take the traffic without touching DNS (the old
+  // Vercel records stay but no longer receive requests); removing the routes rolls back to Vercel.
+  // tahouse.net redirects to www in next.config.ts. api.tahouse.net is the backend Worker, not matched here.
+  "routes": [
+    { "pattern": "www.tahouse.net/*", "zone_name": "tahouse.net" },
+    { "pattern": "tahouse.net/*", "zone_name": "tahouse.net" }
+  ],
+  // Keep the workers.dev URL for checks outside the production hostnames
+  "workers_dev": true,
+  "preview_urls": false,
   "vars": {
     "BACKEND_API_URL": "https://api.tahouse.net"
     // ADMIN_SESSION_SECRET is a secret: `wrangler secret put ADMIN_SESSION_SECRET`
