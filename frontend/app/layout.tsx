@@ -34,6 +34,9 @@ export default async function RootLayout({
   return (
     <html
       lang="vi"
+      // Next 16 không còn tự tắt `scroll-behavior: smooth` (globals.css) khi chuyển trang → trang mới bị
+      // cuộn animation từ vị trí cũ lên đầu. Thuộc tính này bảo Next tắt tạm smooth lúc điều hướng.
+      data-scroll-behavior="smooth"
       className={`${sansFont.variable} h-full antialiased`}
       suppressHydrationWarning
     >
