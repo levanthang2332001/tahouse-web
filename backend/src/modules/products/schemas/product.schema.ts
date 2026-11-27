@@ -88,6 +88,9 @@ export const products = sqliteTable(
   (table) => [
     uniqueIndex('products_code_idx').on(table.code),
     index('products_slug_idx').on(table.slug),
+    // Case-insensitive lookups (LOWER(slug) / LOWER(code) = ?), see drizzle/0004
+    index('products_slug_lower_idx').on(sql`lower(${table.slug})`),
+    index('products_code_lower_idx').on(sql`lower(${table.code})`),
     index('products_brand_idx').on(table.brandId),
     index('products_category_idx').on(table.categorySlug),
     index('products_subcategory_idx').on(table.subcategorySlug),

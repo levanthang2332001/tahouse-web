@@ -29,6 +29,13 @@
       "when": 1790518000000,
       "tag": "0003_add_chat_sessions_and_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795786012409,
+      "tag": "0004_product_lookup_lower_indexes",
+      "breakpoints": true
     }
   ]
 }

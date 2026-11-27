@@ -320,18 +320,35 @@ export class ProductsRepository {
     if (!clean) return undefined;
     const lower = clean.toLowerCase();
 
-    const rows = await this.detailQuery()
+    // Exact match first: id, slug and code are all indexed, so this reads a handful of rows.
+    // Wrapping the columns in LOWER() makes those indexes unusable (full scan of products per
+    // lookup), so the case-insensitive match only runs when the exact one finds nothing.
+    let rows = await this.detailQuery()
       .where(
         or(
           eq(products.id, clean),
-          sql`LOWER(${products.slug}) = ${lower}`,
-          sql`LOWER(${products.code}) = ${lower}`,
+          eq(products.slug, clean),
+          eq(products.code, clean),
         ),
       )
       .orderBy(
-        sql`CASE WHEN ${products.id} = ${clean} THEN 0 WHEN LOWER(${products.slug}) = ${lower} THEN 1 ELSE 2 END`,
+        sql`CASE WHEN ${products.id} = ${clean} THEN 0 WHEN ${products.slug} = ${clean} THEN 1 ELSE 2 END`,
       )
       .limit(1);
+
+    if (!rows[0]) {
+      rows = await this.detailQuery()
+        .where(
+          or(
+            sql`LOWER(${products.slug}) = ${lower}`,
+            sql`LOWER(${products.code}) = ${lower}`,
+          ),
+        )
+        .orderBy(
+          sql`CASE WHEN LOWER(${products.slug}) = ${lower} THEN 0 ELSE 1 END`,
+        )
+        .limit(1);
+    }
 
     const r = rows[0];
     if (!r) return undefined;

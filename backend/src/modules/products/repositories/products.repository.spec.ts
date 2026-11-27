@@ -108,13 +108,30 @@ describe('ProductsRepository', () => {
       expect(record?.product.slug).toBe('kl-989f');
     });
 
-    it('matches exactly and case-insensitively, never with LIKE wildcards', async () => {
-      await repository.findRecordByIdOrCode('KL_989%');
+    it('tries an exact (index-friendly) match first and stops when it finds the row', async () => {
+      await repository.findRecordByIdOrCode('KL-989F');
+      expect(queries).toHaveLength(1);
       const { sql, params } = queries[0];
+      expect(sql).not.toContain('LOWER(');
+      expect(sql).toContain(
+        '"products"."id" = ? or "products"."slug" = ? or "products"."code" = ?',
+      );
+      expect(params).toEqual(expect.arrayContaining(['KL-989F']));
+    });
+
+    it('falls back to a case-insensitive match, never with LIKE wildcards', async () => {
+      respond = (q) =>
+        q.sql.includes('LOWER(') && q.sql.startsWith('select')
+          ? [asSelectRow()]
+          : [];
+      const record = await repository.findRecordByIdOrCode('KL_989%');
+      expect(queries).toHaveLength(2);
+      const { sql, params } = queries[1];
       expect(sql.toLowerCase()).not.toContain(' like ');
       expect(sql).toContain('LOWER("products"."slug") = ?');
       expect(sql).toContain('LOWER("products"."code") = ?');
-      expect(params).toEqual(expect.arrayContaining(['KL_989%', 'kl_989%']));
+      expect(params).toEqual(expect.arrayContaining(['kl_989%']));
+      expect(record?.dbId).toBe(DB_ID);
     });
 
     it('public read: only a 3-image installation preview, no admin fields', async () => {
