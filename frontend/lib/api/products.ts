@@ -1,3 +1,4 @@
+import type { ResolvedProductMenu } from "@/lib/product-menu";
 import type {
   Brand,
   GetProductsParams,
@@ -47,4 +48,12 @@ export async function fetchBrands(): Promise<Brand[]> {
     throw new Error("Không thể tải danh sách thương hiệu");
   }
   return res.json() as Promise<Brand[]>;
+}
+
+export async function fetchProductMenu(): Promise<ResolvedProductMenu> {
+  const res = await fetch("/api/product-menu", { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Không thể tải menu danh mục");
+  }
+  return res.json() as Promise<ResolvedProductMenu>;
 }

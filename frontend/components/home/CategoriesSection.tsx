@@ -9,27 +9,10 @@ import { staggerContainer, fadeUp, fadeUpSlow } from "@/lib/motion-variants";
 import { SERVICES } from "@/data/home-data";
 import content from "@/data/content.json";
 import { fetchProducts } from "@/lib/api/products";
-import { mapFilterToApiParams } from "@/lib/product-filters";
 
 async function fetchCategoryTotal(catId: string): Promise<number> {
-  // Két: gộp Kassler (Smart) + Philips (ket-sat)
-  if (catId === "Smart") {
-    const [smart, ketSat] = await Promise.all([
-      fetchProducts({ page: 1, limit: 1, category: "Smart" }),
-      fetchProducts({ page: 1, limit: 1, category: "ket-sat" }),
-    ]);
-    return smart.total + ketSat.total;
-  }
-
-  const api = mapFilterToApiParams(catId);
-  const data = await fetchProducts({
-    page: 1,
-    limit: 1,
-    category: api.category,
-    subcategory: api.subcategory,
-    group: api.group,
-    brand: api.brand,
-  });
+  // Cùng bộ lọc với menu trang /products (nhóm/mục do admin cấu hình)
+  const data = await fetchProducts({ page: 1, limit: 1, cat: catId });
   return data.total;
 }
 

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkAdminRequestAuth } from "@/lib/admin/auth";
 import { adminBackendFetch, adminErrorResponse } from "@/lib/admin/api-client";
 import type { StoreSettings, StoreSettingsInput } from "@/lib/types/store-settings";
+import { ProductMenuError, validateProductMenu } from "@/lib/product-menu";
+import { invalidateProductMenuCache } from "@/lib/server/product-menu";
 
 function unauthorized() {
   return NextResponse.json({ message: "Chưa xác thực quyền quản trị" }, { status: 401 });
@@ -84,6 +86,20 @@ function pickSettingsInput(body: unknown): Partial<StoreSettingsInput> {
     ...(storeImages !== undefined ? { storeImages } : {}),
     ...(promoBanners !== undefined ? { promoBanners } : {}),
   };
+
+  // Trang "Menu sản phẩm" chỉ gửi productMenu; null = khôi phục menu mặc định
+  if (body.productMenu !== undefined) {
+    if (body.storeName !== undefined || Object.keys(imageLists).length > 0) {
+      throw new InputError("Menu sản phẩm phải được lưu riêng");
+    }
+    if (body.productMenu === null) return { productMenu: null };
+    try {
+      return { productMenu: validateProductMenu(body.productMenu) };
+    } catch (error) {
+      if (error instanceof ProductMenuError) throw new InputError(error.message);
+      throw error;
+    }
+  }
 
   // Các tab ảnh (banner hero / showroom / ưu đãi) chỉ gửi danh sách ảnh, không gửi cả form thông tin cửa hàng
   if (body.storeName === undefined && Object.keys(imageLists).length > 0) {
@@ -172,6 +188,7 @@ export async function PUT(request: NextRequest) {
       method: "PATCH",
       body: JSON.stringify(input),
     });
+    if (input.productMenu !== undefined) invalidateProductMenuCache();
     return NextResponse.json({ success: true, message: "Đã lưu cấu hình cửa hàng", settings });
   } catch (error) {
     console.error("[PUT /api/admin/settings]", error);

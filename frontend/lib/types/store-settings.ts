@@ -1,3 +1,4 @@
+import type { ProductMenuConfig } from "@/lib/product-menu";
 /** Mirrors the backend `/settings` and `/admin/settings` contract (see /api/docs). */
 
 export interface StorePhoneNumber {
@@ -50,6 +51,8 @@ export interface StoreSettingsInput {
   storeImages?: string[];
   /** Banner ưu đãi trên trang /products; mảng rỗng = ẩn banner */
   promoBanners?: string[];
+  /** Menu danh mục trang /products; null = dùng menu mặc định */
+  productMenu?: ProductMenuConfig | null;
 }
 
 export interface StoreSettings extends StoreSettingsInput {

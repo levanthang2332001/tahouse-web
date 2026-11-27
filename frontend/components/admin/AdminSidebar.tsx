@@ -15,6 +15,7 @@ import {
   Bot,
   Settings,
   User,
+  ListTree,
 } from "lucide-react";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,12 @@ export function AdminSidebar({
       title: "Quản lý thương hiệu",
       href: "/admin/brands",
       icon: Tag,
+      exact: false,
+    },
+    {
+      title: "Menu sản phẩm",
+      href: "/admin/menu",
+      icon: ListTree,
       exact: false,
     },
     {

@@ -53,6 +53,17 @@ export interface ProductsListResponse {
   total: number;
   page: number;
   limit: number;
+  /**
+   * Hãng có sản phẩm trong mục menu đang xem (`cat`), tính trước khi lọc theo hãng/tìm kiếm/giá —
+   * dùng làm danh sách nút thương hiệu. Chỉ có khi gọi `/api/products`.
+   */
+  brandFacets?: BrandFacet[];
+}
+
+export interface BrandFacet {
+  slug: string;
+  name: string;
+  count: number;
 }
 
 export interface Brand {
@@ -65,7 +76,8 @@ export interface Brand {
   website?: string;
   country?: string;
   productCount?: number;
-  categories: { slug: string; name: string }[];
+  /** `productCount` = số sản phẩm của brand trong category (có khi lấy từ `/api/brands`). */
+  categories: { slug: string; name: string; productCount?: number }[];
 }
 
 export type ProductSortBy = "newest" | "price-asc" | "price-desc";
@@ -73,11 +85,11 @@ export type ProductSortBy = "newest" | "price-asc" | "price-desc";
 export interface GetProductsParams {
   page?: number;
   limit?: number;
+  /** Id nhóm/mục trong menu sản phẩm (`?cat=` trên trang /products) */
+  cat?: string;
+  /** Lọc đúng một slug danh mục/danh mục con */
   category?: string;
-  subcategory?: string;
   brand?: string;
-  /** Multi-category merge handled by `/api/products` (e.g. kitchen). */
-  group?: string;
   search?: string;
   minPrice?: number;
   maxPrice?: number;

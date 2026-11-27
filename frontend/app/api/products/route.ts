@@ -1,22 +1,11 @@
 // Public products API handler
 import { NextRequest, NextResponse } from "next/server";
 import { getMergedProducts } from "@/lib/admin/product-store";
-import {
-  buildSidebarSectionsFromBrands,
-  SIDEBAR_SECTIONS,
-} from "@/data/catalog-taxonomy";
-import { backendFetch } from "@/lib/backend/client";
 import { mapProductListItem } from "@/lib/backend/map-product";
-import { resolveKitchenCategorySlugs } from "@/lib/product-filters";
+import { getMenuFilter, resolveProductMenu } from "@/lib/product-menu";
+import { getProductMenuConfig } from "@/lib/server/product-menu";
 import { normalizeSearchText } from "@/lib/utils";
-import type { Brand, Product, ProductsListResponse } from "@/lib/types/product";
-
-const GROUP_PAGE_FETCH_LIMIT = 1000;
-
-function buildBackendPath(searchParams: URLSearchParams): string {
-  const query = searchParams.toString();
-  return query ? `/products/locks?${query}` : "/products/locks";
-}
+import type { BrandFacet, Product, ProductsListResponse } from "@/lib/types/product";
 
 function sortProducts(items: Product[], sortBy: string | null): Product[] {
   const sorted = [...items];
@@ -55,7 +44,6 @@ function applyClientFilters(
     if (
       category &&
       category !== "all" &&
-      category !== "lock-parent" &&
       item.category?.toLowerCase() !== category &&
       item.subcategory?.toLowerCase() !== category
     ) {
@@ -101,134 +89,61 @@ function applyClientFilters(
   return filtered;
 }
 
-async function fetchMergedCategoryGroup(
-  request: NextRequest,
-  categories: string[],
-): Promise<ProductsListResponse> {
-  const page = Math.max(
-    1,
-    Number(request.nextUrl.searchParams.get("page") || "1"),
-  );
-  const limit = Math.max(
-    1,
-    Number(request.nextUrl.searchParams.get("limit") || "21"),
-  );
-  const sortBy = request.nextUrl.searchParams.get("sortBy");
-
-  if (categories.length === 0) {
-    return { items: [], total: 0, page, limit };
+function brandFacetsOf(items: Product[]): BrandFacet[] {
+  const facets = new Map<string, BrandFacet>();
+  for (const item of items) {
+    const slug = (item.brandSlug || item.brand || "").trim().toLowerCase();
+    if (!slug) continue;
+    const facet = facets.get(slug) ?? { slug, name: item.brand || slug, count: 0 };
+    facet.count += 1;
+    facets.set(slug, facet);
   }
-
-  const pages = await Promise.all(
-    categories.map(async (category) => {
-      const params = new URLSearchParams({
-        page: "1",
-        limit: String(GROUP_PAGE_FETCH_LIMIT),
-        category,
-      });
-      return backendFetch<ProductsListResponse>(buildBackendPath(params));
-    }),
-  );
-
-  const byId = new Map<string, Product>();
-  for (const result of pages) {
-    for (const item of result.items) {
-      byId.set(item.id, item);
-    }
-  }
-
-  let items = applyClientFilters([...byId.values()], {
-    brand: request.nextUrl.searchParams.get("brand"),
-    search: request.nextUrl.searchParams.get("search"),
-    minPrice: request.nextUrl.searchParams.get("minPrice"),
-    maxPrice: request.nextUrl.searchParams.get("maxPrice"),
-  });
-
-  items = sortProducts(items, sortBy);
-
-  const total = items.length;
-  const start = (page - 1) * limit;
-  const pageItems = items.slice(start, start + limit);
-
-  return {
-    items: pageItems,
-    total,
-    page,
-    limit,
-  };
-}
-
-async function resolveExtrasCategorySlugs(): Promise<string[]> {
-  const brands = await backendFetch<Brand[]>("/brands");
-  const sections = buildSidebarSectionsFromBrands(brands, SIDEBAR_SECTIONS);
-  const extras = sections.find((section) => section.id === "danh-muc-moi");
-  return extras?.subcategories.map((sub) => sub.id) ?? [];
+  return [...facets.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "vi"));
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const group = request.nextUrl.searchParams.get("group");
+    const params = request.nextUrl.searchParams;
+    const page = Math.max(1, Number(params.get("page") || "1"));
+    const limit = Math.max(1, Number(params.get("limit") || "21"));
+    const sortBy = params.get("sortBy");
+    const cat = params.get("cat")?.trim() ?? "";
 
-    let data: ProductsListResponse;
+    let items = await getMergedProducts();
 
-    if (group === "kitchen") {
-      const brands = await backendFetch<Brand[]>("/brands");
-      data = await fetchMergedCategoryGroup(
-        request,
-        resolveKitchenCategorySlugs(brands),
-      );
-    } else if (group === "extras") {
-      data = await fetchMergedCategoryGroup(
-        request,
-        await resolveExtrasCategorySlugs(),
-      );
-    } else {
-      // Use local overlay merged products to include custom admin creations/updates
-      const page = Math.max(
-        1,
-        Number(request.nextUrl.searchParams.get("page") || "1"),
-      );
-      const limit = Math.max(
-        1,
-        Number(request.nextUrl.searchParams.get("limit") || "21"),
-      );
-      const sortBy = request.nextUrl.searchParams.get("sortBy");
-
-      let allMerged = await getMergedProducts();
-
-      allMerged = applyClientFilters(allMerged, {
-        category: request.nextUrl.searchParams.get("category"),
-        brand: request.nextUrl.searchParams.get("brand"),
-        search: request.nextUrl.searchParams.get("search"),
-        minPrice: request.nextUrl.searchParams.get("minPrice"),
-        maxPrice: request.nextUrl.searchParams.get("maxPrice"),
-      });
-
-      allMerged = sortProducts(allMerged, sortBy);
-
-      const total = allMerged.length;
-      const start = (page - 1) * limit;
-      const pageItems = allMerged.slice(start, start + limit);
-
-      data = {
-        items: pageItems,
-        total,
-        page,
-        limit,
-      };
+    // Lọc theo nhóm/mục của menu do admin cấu hình
+    if (cat && cat !== "all") {
+      const { menu } = resolveProductMenu(await getProductMenuConfig(), items);
+      const matches = getMenuFilter(menu, cat);
+      if (matches) items = items.filter(matches);
     }
 
-    return NextResponse.json(
-      {
-        ...data,
-        items: data.items.map(mapProductListItem),
+    // Nút thương hiệu = các hãng thực sự có sản phẩm trong mục đang xem
+    const brandFacets = brandFacetsOf(items);
+
+    items = applyClientFilters(items, {
+      category: params.get("category"),
+      brand: params.get("brand"),
+      search: params.get("search"),
+      minPrice: params.get("minPrice"),
+      maxPrice: params.get("maxPrice"),
+    });
+    items = sortProducts(items, sortBy);
+
+    const start = (page - 1) * limit;
+    const data: ProductsListResponse = {
+      items: items.slice(start, start + limit).map(mapProductListItem),
+      total: items.length,
+      page,
+      limit,
+      brandFacets,
+    };
+
+    return NextResponse.json(data, {
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
       },
-      {
-        headers: {
-          "Cache-Control": "private, no-store, max-age=0",
-        },
-      },
-    );
+    });
   } catch (error) {
     console.error("[GET /api/products]", error);
     const missingBackend =

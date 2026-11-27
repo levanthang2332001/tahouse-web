@@ -10,29 +10,21 @@ import Header from "@/components/Header";
 import ProductCard, { type ProductViewMode } from "@/components/ProductCard";
 import BrandLogo from "@/components/BrandLogo";
 import SocialFloating from "@/components/SocialFloating";
-import { getCategoryLabel, SIDEBAR_SECTIONS, buildSidebarSectionsFromBrands } from "@/data/catalog-taxonomy";
+import MenuIcon from "@/components/MenuIcon";
+import { getCategoryLabel } from "@/data/catalog-taxonomy";
 import { getProductListKey } from "@/lib/backend/map-product";
-import { fetchBrands, fetchProducts } from "@/lib/api/products";
-import { filterBrandsForCategory, mapFilterToApiParams } from "@/lib/product-filters";
-import type { Brand, Product } from "@/lib/types/product";
+import { fetchBrands, fetchProductMenu, fetchProducts } from "@/lib/api/products";
+import { findMenuTarget, getMenuLabel, type ResolvedProductMenu } from "@/lib/product-menu";
+import type { Brand, BrandFacet, Product } from "@/lib/types/product";
 import { MAX_PRODUCT_PRICE } from "@/lib/types/product";
-import type { CatalogSection } from "@/data/catalog-taxonomy";
 import PromoBanner from "@/components/PromoBanner";
 
 const GRID_COLUMNS = 3;
 const PAGE_SIZE = GRID_COLUMNS * 7; // 21 sản phẩm = 7 hàng × 3 cột
 
-function getActiveCatalogLabel(
-  filter: string,
-  sections: CatalogSection[] = SIDEBAR_SECTIONS,
-): string {
+function getActiveCatalogLabel(filter: string, menu: ResolvedProductMenu | null): string {
   if (filter === "all") return "Tất cả sản phẩm";
-  for (const section of sections) {
-    if (section.categoryId === filter) return section.title;
-    const sub = section.subcategories.find((item) => item.id === filter);
-    if (sub) return sub.name;
-  }
-  return getCategoryLabel(filter);
+  return getMenuLabel(menu, filter) ?? getCategoryLabel(filter);
 }
 
 function ProductCardSkeleton() {
@@ -111,6 +103,10 @@ function ProductListContent() {
   const [sortBy, setSortBy] = useState<"newest" | "price-asc" | "price-desc">("newest");
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
   const [brands, setBrands] = useState<Brand[]>([]);
+  // Menu danh mục do admin cấu hình (đã tính số sản phẩm từng nhóm/mục)
+  const [menu, setMenu] = useState<ResolvedProductMenu | null>(null);
+  // Hãng có sản phẩm trong mục đang xem (server tính) — null khi chưa tải
+  const [brandFacets, setBrandFacets] = useState<BrandFacet[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [catalogTotal, setCatalogTotal] = useState(0);
@@ -128,26 +124,34 @@ function ProductListContent() {
   const [isPriceDropdownOpen, setIsPriceDropdownOpen] = useState(false);
 
   // Keep track of which accordion section is expanded
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(SIDEBAR_SECTIONS.map((section, index) => [section.id, index === 0])),
-  );
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const [isCategorySheetOpen, setIsCategorySheetOpen] = useState(false);
 
+  // Chỉ hiện nhóm/mục đang có sản phẩm
   const sidebarSections = useMemo(
-    () => buildSidebarSectionsFromBrands(brands),
-    [brands],
+    () =>
+      (menu?.sections ?? [])
+        .filter((section) => section.count > 0)
+        .map((section) => ({
+          ...section,
+          items: section.items.filter((menuItem) => menuItem.count > 0),
+        })),
+    [menu],
   );
 
+  // Mặc định mở nhóm chứa mục đang xem (hoặc nhóm đầu tiên khi xem tất cả)
+  const defaultExpandedId = useMemo(() => {
+    const target = menu ? findMenuTarget(menu, filter) : null;
+    return target?.section.id ?? sidebarSections[0]?.id;
+  }, [menu, filter, sidebarSections]);
+  const isSectionExpanded = (sectionId: string) =>
+    expandedSections[sectionId] ?? sectionId === defaultExpandedId;
+
   const toggleSection = (sectionId: string) => {
-    setExpandedSections((prev) => {
-      const isCurrentlyExpanded =
-        prev[sectionId] ??
-        sidebarSections.findIndex((s) => s.id === sectionId) === 0;
-      return {
-        ...prev,
-        [sectionId]: !isCurrentlyExpanded,
-      };
-    });
+    setExpandedSections((prev) => ({
+      ...prev,
+      [sectionId]: !(prev[sectionId] ?? sectionId === defaultExpandedId),
+    }));
   };
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -234,6 +238,12 @@ function ProductListContent() {
   }, [search]);
 
   useEffect(() => {
+    fetchProductMenu()
+      .then(setMenu)
+      .catch(() => setMenu({ sections: [] }));
+  }, []);
+
+  useEffect(() => {
     fetchBrands()
       .then((data) => {
         // Chỉ lưu và hiển thị những thương hiệu đã có sản phẩm trong hệ thống
@@ -245,17 +255,21 @@ function ProductListContent() {
       .catch(() => setBrands([]));
   }, []);
 
-  const visibleBrands = filterBrandsForCategory(brands, filter);
-  const activeBrandSlug =
-    selectedBrand === "all" ||
-    brands.length === 0 ||
-    visibleBrands.some(
-      (brand) =>
-        (brand.slug || brand.name || "").toLowerCase().trim() ===
-        selectedBrand.toLowerCase().trim(),
-    )
-      ? selectedBrand
-      : "all";
+  // Nút thương hiệu = hãng thực sự có sản phẩm trong mục đang xem; lấy logo từ danh sách thương hiệu
+  const visibleBrands = useMemo<Brand[]>(
+    () =>
+      (brandFacets ?? []).map(
+        (facet) =>
+          brands.find((brand) => (brand.slug || "").toLowerCase() === facet.slug) ?? {
+            id: facet.slug,
+            name: facet.name,
+            slug: facet.slug,
+            logo: "",
+            categories: [],
+          },
+      ),
+    [brandFacets, brands],
+  );
 
   // Tự động cuộn tới thương hiệu đang chọn trên thanh thương hiệu
   useEffect(() => {
@@ -276,7 +290,6 @@ function ProductListContent() {
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const apiFilter = mapFilterToApiParams(filter);
       const isLoadMore = page > 1;
 
       if (isLoadMore) {
@@ -290,10 +303,8 @@ function ProductListContent() {
         const data = await fetchProducts({
           page,
           limit: PAGE_SIZE,
-          category: apiFilter.category,
-          subcategory: apiFilter.subcategory,
-          group: apiFilter.group,
-          brand: activeBrandSlug === "all" ? apiFilter.brand : activeBrandSlug,
+          cat: filter === "all" ? undefined : filter,
+          brand: selectedBrand === "all" ? undefined : selectedBrand,
           search: debouncedSearch.trim() || undefined,
           minPrice: minPrice > 0 ? minPrice : undefined,
           maxPrice: maxPrice < MAX_PRODUCT_PRICE ? maxPrice : undefined,
@@ -301,6 +312,18 @@ function ProductListContent() {
         });
 
         if (cancelled) return;
+
+        const facets = data.brandFacets ?? [];
+        setBrandFacets(facets);
+        // Hãng trên URL/đang chọn không có sản phẩm trong mục này → quay về "Tất cả" thay vì trang trống
+        if (
+          selectedBrand !== "all" &&
+          !facets.some((facet) => facet.slug === selectedBrand.toLowerCase())
+        ) {
+          setSelectedBrand("all");
+          setPage(1);
+          return;
+        }
 
         const maxPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
         if (page > maxPage) {
@@ -321,7 +344,7 @@ function ProductListContent() {
         if (
           isUnfilteredCatalogView(
             filter,
-            activeBrandSlug,
+            selectedBrand,
             debouncedSearch,
             minPrice,
             maxPrice,
@@ -359,7 +382,7 @@ function ProductListContent() {
     return () => {
       cancelled = true;
     };
-  }, [page, filter, activeBrandSlug, debouncedSearch, minPrice, maxPrice, sortBy]);
+  }, [page, filter, selectedBrand, debouncedSearch, minPrice, maxPrice, sortBy]);
 
   const remaining = Math.max(0, total - products.length);
   const hasMore = remaining > 0;
@@ -433,11 +456,10 @@ function ProductListContent() {
       </button>
 
       {sidebarSections.map((section) => {
-        const SectionIcon = section.icon;
-        const isExpanded = expandedSections[section.id];
+        const isExpanded = isSectionExpanded(section.id);
         const isParentActive =
-          filter === section.categoryId ||
-          section.subcategories.some((sub) => filter === sub.id);
+          filter === section.id ||
+          section.items.some((sub) => filter === sub.id);
 
         return (
           <div key={section.id} className="flex flex-col">
@@ -446,14 +468,14 @@ function ProductListContent() {
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 toggleSection(section.id);
-                applyCategoryFilter(section.categoryId);
+                applyCategoryFilter(section.id);
               }}
               className={`flex w-full items-center justify-between px-4 py-4 text-left transition-colors cursor-pointer select-none ${
                 isParentActive ? "bg-brand-green/[0.02]" : "hover:bg-neutral/20"
               }`}
             >
               <span className="flex min-w-0 items-center gap-3">
-                <SectionIcon className="text-brand-green shrink-0" size={18} />
+                <MenuIcon name={section.icon} className="text-brand-green shrink-0" size={18} />
                 <span
                   className={`truncate text-[11px] font-extrabold tracking-wider text-navy uppercase transition-colors ${
                     isParentActive ? "text-brand-green" : "text-navy"
@@ -484,8 +506,7 @@ function ProductListContent() {
                   className="overflow-hidden border-t border-gray-light/20 bg-cream/35"
                 >
                   <div className="flex flex-col gap-1 p-2">
-                    {section.subcategories.map((sub) => {
-                      const SubIcon = sub.icon;
+                    {section.items.map((sub) => {
                       const isActive = filter === sub.id;
 
                       return (
@@ -503,7 +524,7 @@ function ProductListContent() {
                               : "font-medium text-navy/75 hover:bg-neutral/40 hover:text-brand-green"
                           }`}
                         >
-                          <SubIcon className="shrink-0 text-brand-green" size={14} />
+                          <MenuIcon name={sub.icon} className="shrink-0 text-brand-green" size={14} />
                           <span className="text-[13px] tracking-wide">{sub.name}</span>
                         </button>
                       );
@@ -610,7 +631,7 @@ function ProductListContent() {
                     </button>
                   );
                 })}
-                {visibleBrands.length === 0 && (
+                {brandFacets !== null && visibleBrands.length === 0 && (
                   <span className="whitespace-nowrap text-xs font-medium text-navy/45">
                     Không có thương hiệu cho danh mục này
                   </span>
@@ -638,7 +659,7 @@ function ProductListContent() {
                       Danh mục
                     </span>
                     <span className="block truncate text-sm font-extrabold text-navy">
-                      {getActiveCatalogLabel(filter, sidebarSections)}
+                      {getActiveCatalogLabel(filter, menu)}
                     </span>
                   </span>
                 </span>
@@ -670,7 +691,7 @@ function ProductListContent() {
                             Chọn danh mục
                           </p>
                           <p className="text-sm font-extrabold text-navy">
-                            {getActiveCatalogLabel(filter, sidebarSections)}
+                            {getActiveCatalogLabel(filter, menu)}
                           </p>
                         </div>
                         <button
