@@ -1,8 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { fetch as undiciFetch } from "undici";
 import { getBackendUrl } from "@/lib/backend/config";
-import { backendAgent, isRetryableFetchError } from "@/lib/backend/client";
+import { backendHttp, isRetryableFetchError } from "@/lib/backend/client";
 import { invalidateRemoteProductsCache } from "@/lib/admin/product-store";
 import {
   ADMIN_ACCESS_TOKEN_COOKIE,
@@ -77,14 +76,13 @@ export async function refreshAdminAccessToken(
 ): Promise<{ accessToken: string; refreshToken: string } | null> {
   try {
     const base = getBackendUrl();
-    const res = await undiciFetch(`${base}/auth/refresh`, {
+    const res = await backendHttp(`${base}/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "User-Agent": "TA House Admin BFF/1.0",
       },
       body: JSON.stringify({ refreshToken }),
-      dispatcher: backendAgent,
     });
 
     if (!res.ok) {
@@ -227,11 +225,10 @@ async function adminBackendRequest<T>(
 
   for (let attempt = 0; attempt <= 1; attempt += 1) {
     try {
-      let res = await undiciFetch(url, {
+      let res = await backendHttp(url, {
         method: init?.method,
         headers: rawHeaders,
         body: init?.body as string | undefined,
-        dispatcher: backendAgent,
       });
 
       // Handle 401: try refreshing once if access token might have been invalidated
@@ -265,11 +262,10 @@ async function adminBackendRequest<T>(
             } catch {
               // Can fail if called in Server Component where cookies are read-only
             }
-            res = await undiciFetch(url, {
+            res = await backendHttp(url, {
               method: init?.method,
               headers: rawHeaders,
               body: init?.body as string | undefined,
-              dispatcher: backendAgent,
             });
           }
         }

@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
-import { fetch as undiciFetch } from "undici";
 import { getBackendUrl } from "@/lib/backend/config";
-import { backendAgent } from "@/lib/backend/client";
+import { backendHttp } from "@/lib/backend/client";
 import {
   ADMIN_HEADERS_UA,
   DELETE_SERVER_ERRORS,
@@ -21,13 +20,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   try {
     const { id } = await context.params;
-    const beRes = await undiciFetch(`${getBackendUrl()}/admin/upload/${encodeURIComponent(id)}`, {
+    const beRes = await backendHttp(`${getBackendUrl()}/admin/upload/${encodeURIComponent(id)}`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${auth.token}`,
         "User-Agent": ADMIN_HEADERS_UA,
       },
-      dispatcher: backendAgent,
     });
     const body = await readBackendJson(beRes);
     return mediaProxyResponse(beRes.status, body, { fallback: "Không thể lấy thông tin tệp" });
@@ -44,7 +42,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
     const force = request.nextUrl.searchParams.get("force");
-    const beRes = await undiciFetch(
+    const beRes = await backendHttp(
       `${getBackendUrl()}/admin/upload/${encodeURIComponent(id)}${force ? `?force=${encodeURIComponent(force)}` : ""}`,
       {
         method: "DELETE",
@@ -52,7 +50,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
           Authorization: `Bearer ${auth.token}`,
           "User-Agent": ADMIN_HEADERS_UA,
         },
-        dispatcher: backendAgent,
       },
     );
     const body = await readBackendJson(beRes);

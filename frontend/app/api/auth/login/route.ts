@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetch as undiciFetch } from "undici";
 import { getBackendUrl } from "@/lib/backend/config";
-import { backendAgent } from "@/lib/backend/client";
+import { backendHttp } from "@/lib/backend/client";
 import {
   ADMIN_ACCESS_TOKEN_COOKIE,
   ADMIN_COOKIE_NAME,
@@ -42,7 +41,7 @@ export async function POST(request: NextRequest) {
     const backendUrl = getBackendUrl();
     const userAgent = request.headers.get("user-agent") || "TA House Admin FE/1.0";
 
-    const beRes = await undiciFetch(`${backendUrl}/auth/login`, {
+    const beRes = await backendHttp(`${backendUrl}/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -52,7 +51,6 @@ export async function POST(request: NextRequest) {
         username: trimmedUser,
         password: trimmedPass,
       }),
-      dispatcher: backendAgent,
     });
 
     interface BackendLoginResponse {
@@ -90,13 +88,12 @@ export async function POST(request: NextRequest) {
     };
 
     try {
-      const meRes = await undiciFetch(`${backendUrl}/auth/me`, {
+      const meRes = await backendHttp(`${backendUrl}/auth/me`, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "User-Agent": userAgent,
         },
-        dispatcher: backendAgent,
       });
       if (meRes.ok) {
         interface BackendMeResponse {

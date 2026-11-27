@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetch as undiciFetch } from "undici";
 import { getBackendUrl } from "@/lib/backend/config";
-import { backendAgent } from "@/lib/backend/client";
+import { backendHttp } from "@/lib/backend/client";
 import {
   ADMIN_HEADERS_UA,
   DELETE_SERVER_ERRORS,
@@ -65,13 +64,12 @@ export async function GET(request: NextRequest) {
 
   try {
     const query = request.nextUrl.searchParams.toString();
-    const beRes = await undiciFetch(`${getBackendUrl()}/admin/upload${query ? `?${query}` : ""}`, {
+    const beRes = await backendHttp(`${getBackendUrl()}/admin/upload${query ? `?${query}` : ""}`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${auth.token}`,
         "User-Agent": ADMIN_HEADERS_UA,
       },
-      dispatcher: backendAgent,
     });
     const body = await readBackendJson(beRes);
     return mediaProxyResponse(beRes.status, body, {
@@ -99,7 +97,7 @@ export async function DELETE(request: NextRequest) {
 
   try {
     const force = request.nextUrl.searchParams.get("force");
-    const beRes = await undiciFetch(
+    const beRes = await backendHttp(
       `${getBackendUrl()}/admin/upload${force ? `?force=${encodeURIComponent(force)}` : ""}`,
       {
         method: "DELETE",
@@ -109,7 +107,6 @@ export async function DELETE(request: NextRequest) {
           "User-Agent": ADMIN_HEADERS_UA,
         },
         body: JSON.stringify(body),
-        dispatcher: backendAgent,
       },
     );
     const beBody = await readBackendJson(beRes);
