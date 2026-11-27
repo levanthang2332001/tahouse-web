@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Next.js frontend (www.tahouse.net) built with @opennextjs/cloudflare. Deploy: `pnpm run deploy:cf`.
+  "name": "tahouse-web",
+  "account_id": "01e798a646dcdb5e2fc7c86ff1c7907f",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "BACKEND_API_URL": "https://api.tahouse.net"
+    // ADMIN_SESSION_SECRET is a secret: `wrangler secret put ADMIN_SESSION_SECRET`
+  },
+  "services": [
+    // Self reference used by OpenNext to revalidate cached pages in the background
+    { "binding": "WORKER_SELF_REFERENCE", "service": "tahouse-web" }
+  ],
+  "r2_buckets": [
+    // Next incremental cache (ISR + unstable_cache entries)
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "tahouse-web-opennext-cache" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      // Next cache tags (revalidateTag) - kept out of D1 on purpose, see open-next.config.ts
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOShardedTagCache"] }],
+  "images": {
+    // next/image optimization through Cloudflare Images
+    "binding": "IMAGES"
+  }
+}
