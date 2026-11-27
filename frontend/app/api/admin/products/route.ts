@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminBackendFetch, adminErrorResponse } from "@/lib/admin/api-client";
-import { invalidateRemoteProductsCache, PRODUCT_SECTORS } from "@/lib/admin/product-store";
+import { PRODUCT_SECTORS } from "@/lib/admin/product-store";
 import { getDashboardStats } from "@/lib/admin/dashboard-stats";
 import type { Product } from "@/lib/types/product";
 import {
@@ -148,8 +148,5 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[POST /api/admin/products]", error);
     return adminErrorResponse(error, "Không tạo được sản phẩm do lỗi hệ thống");
-  } finally {
-    // Also after failures: a timed-out write may still have been applied
-    invalidateRemoteProductsCache();
   }
 }

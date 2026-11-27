@@ -1,14 +1,28 @@
 import { cache } from "react";
-import { getProductById } from "@/lib/admin/product-store";
+import { unstable_cache } from "next/cache";
+import {
+  getProductById,
+  PRODUCTS_CACHE_SECONDS,
+  PRODUCTS_CACHE_TAG,
+} from "@/lib/admin/product-store";
 import { backendFetch } from "@/lib/backend/client";
 import { mapProductDetail } from "@/lib/backend/map-product";
 import type { Product } from "@/lib/types/product";
 
 /**
  * Product detail shared by the public API route and the server-rendered product page.
- * Memoized per request so generateMetadata and the page only hit the backend once.
+ * Kept in the shared Next data cache (keyed by id, expired by admin product writes) and memoized
+ * per request so generateMetadata and the page only resolve it once.
+ * Errors, including the backend 404, are thrown and therefore never cached.
  */
-export const getProductDetail = cache(async (id: string): Promise<Product | null> => {
+export const getProductDetail = cache(
+  unstable_cache(loadProductDetail, ["product-detail-v1"], {
+    tags: [PRODUCTS_CACHE_TAG],
+    revalidate: PRODUCTS_CACHE_SECONDS,
+  }),
+);
+
+async function loadProductDetail(id: string): Promise<Product | null> {
   const cleanId = id?.trim();
   if (!cleanId) return null;
 
@@ -32,4 +46,4 @@ export const getProductDetail = cache(async (id: string): Promise<Product | null
   }
 
   return mapProductDetail(data);
-});
+}

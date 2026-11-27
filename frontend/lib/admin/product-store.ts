@@ -1,38 +1,52 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import { backendFetch } from "@/lib/backend/client";
 import { mapProductDetail, mapProductListItem } from "@/lib/backend/map-product";
 import { CATEGORY_LABELS } from "@/data/catalog-taxonomy";
 import { calculateProductDiscount } from "@/lib/format-price";
 import type { Product, ProductsListResponse } from "@/lib/types/product";
 
-let cachedRemoteProducts: Product[] | null = null;
-let lastCacheTime = 0;
-const CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes TTL
+/** Cache tag for everything read from the backend catalog (list + detail); admin writes expire it. */
+export const PRODUCTS_CACHE_TAG = "products";
+/** Shared-cache lifetime. Admin writes expire it right away, so this only bounds staleness from other writers. */
+export const PRODUCTS_CACHE_SECONDS = 10 * 60;
+
+async function loadCatalog(): Promise<Product[]> {
+  const data = await backendFetch<ProductsListResponse>("/products/locks?page=1&limit=2500");
+  const items = data.items || [];
+  // Throwing keeps an empty answer out of the shared cache
+  if (items.length === 0) throw new Error("Backend returned an empty catalog");
+  return items;
+}
+
+/**
+ * The full catalog costs ~8.5k D1 row reads per load. The Next data cache is shared by every Vercel
+ * instance, unlike a module variable, which each cold start had to refill.
+ */
+const loadCatalogCached = unstable_cache(loadCatalog, ["backend-catalog-v1"], {
+  tags: [PRODUCTS_CACHE_TAG],
+  revalidate: PRODUCTS_CACHE_SECONDS,
+});
+
+/** Last good catalog in this instance, served when the backend fails and the shared cache is empty. */
+let lastGoodCatalog: Product[] | null = null;
 
 export function invalidateRemoteProductsCache(): void {
-  cachedRemoteProducts = null;
-  lastCacheTime = 0;
+  try {
+    revalidateTag(PRODUCTS_CACHE_TAG, { expire: 0 });
+  } catch (err) {
+    // Outside a request scope (e.g. unit tests) there is no cache to expire
+    console.warn("[invalidateRemoteProductsCache]", err);
+  }
 }
 
 export async function fetchRemoteProducts(forceRefresh = false): Promise<Product[]> {
-  const now = Date.now();
-  if (!forceRefresh && cachedRemoteProducts && now - lastCacheTime < CACHE_TTL_MS) {
-    return cachedRemoteProducts;
-  }
-
   try {
-    // Fetch full catalog directly from backend database
-    const data = await backendFetch<ProductsListResponse>(
-      "/products/locks?page=1&limit=2500",
-    );
-    const items = data.items || [];
-    if (items.length > 0) {
-      cachedRemoteProducts = items;
-      lastCacheTime = now;
-    }
+    const items = forceRefresh ? await loadCatalog() : await loadCatalogCached();
+    lastGoodCatalog = items;
     return items;
   } catch (err) {
     console.warn("[fetchRemoteProducts] Remote backend fetch error:", err);
-    return cachedRemoteProducts || [];
+    return lastGoodCatalog || [];
   }
 }
 
@@ -45,32 +59,17 @@ export async function getMergedProducts(forceRefresh = false): Promise<Product[]
 }
 
 /**
- * Retrieve a single product by ID or Code directly from the database.
+ * Retrieve a single product by ID, slug or code. The backend already matches all three
+ * case-insensitively, so a 404 (thrown as "Backend request failed (404)") is final: callers turn it
+ * into "not found". It used to fall back to loading the whole catalog, which let every bad or
+ * crawled URL cost a full-catalog read.
  */
 export async function getProductById(id: string): Promise<Product | null> {
   const cleanId = id.trim();
   if (!cleanId) return null;
 
-  try {
-    const remote = await backendFetch<Product>(
-      `/products/locks/${encodeURIComponent(cleanId)}`,
-    );
-    if (remote) {
-      return mapProductDetail(remote);
-    }
-  } catch {
-    // If not found by direct ID, check by code or slug in the remote database catalog
-    const all = await fetchRemoteProducts();
-    const found = all.find(
-      (p) =>
-        p.id === cleanId ||
-        p.code?.toLowerCase() === cleanId.toLowerCase() ||
-        p.slug === cleanId,
-    );
-    if (found) return mapProductDetail(found);
-  }
-
-  return null;
+  const remote = await backendFetch<Product>(`/products/locks/${encodeURIComponent(cleanId)}`);
+  return remote ? mapProductDetail(remote) : null;
 }
 
 export interface SectorBreakdown {

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { fetch as undiciFetch } from "undici";
 import { getBackendUrl } from "@/lib/backend/config";
 import { backendAgent, isRetryableFetchError } from "@/lib/backend/client";
+import { invalidateRemoteProductsCache } from "@/lib/admin/product-store";
 import {
   ADMIN_ACCESS_TOKEN_COOKIE,
   ADMIN_REFRESH_TOKEN_COOKIE,
@@ -158,10 +159,33 @@ export async function getValidAdminAccessToken(fallbackToken?: string): Promise<
   return null;
 }
 
+/** Admin writes under these paths change what the public catalog shows (product data, brand/category names). */
+const CATALOG_WRITE_PATHS = ["/admin/products", "/admin/brands"];
+
+function isCatalogWrite(path: string, method?: string): boolean {
+  const verb = (method ?? "GET").toUpperCase();
+  if (verb === "GET" || verb === "HEAD") return false;
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return CATALOG_WRITE_PATHS.some((prefix) => normalized.startsWith(prefix));
+}
+
 /**
- * Authenticated fetch to backend for admin endpoints
+ * Authenticated fetch to backend for admin endpoints.
+ * Catalog writes expire the shared product cache, also after failures: a timed-out write may still have been applied.
  */
 export async function adminBackendFetch<T>(
+  path: string,
+  init?: RequestInit,
+  explicitToken?: string,
+): Promise<T> {
+  try {
+    return await adminBackendRequest<T>(path, init, explicitToken);
+  } finally {
+    if (isCatalogWrite(path, init?.method)) invalidateRemoteProductsCache();
+  }
+}
+
+async function adminBackendRequest<T>(
   path: string,
   init?: RequestInit,
   explicitToken?: string,

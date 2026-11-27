@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminBackendFetch, adminErrorResponse } from "@/lib/admin/api-client";
-import { invalidateRemoteProductsCache } from "@/lib/admin/product-store";
 import type { Product } from "@/lib/types/product";
 import {
   badRequest,
@@ -71,9 +70,6 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error("[PUT /api/admin/products/[id]]", error);
     return adminErrorResponse(error, "Không cập nhật được sản phẩm do lỗi hệ thống");
-  } finally {
-    // Also after failures: a timed-out write may still have been applied
-    invalidateRemoteProductsCache();
   }
 }
 
@@ -98,8 +94,5 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error("[DELETE /api/admin/products/[id]]", error);
     return adminErrorResponse(error, "Không xóa được sản phẩm do lỗi hệ thống");
-  } finally {
-    // Also after failures: a timed-out write may still have been applied
-    invalidateRemoteProductsCache();
   }
 }
