@@ -90,7 +90,8 @@ export class SettingsRepository {
         dto.metadata !== undefined ||
         dto.heroBanners !== undefined ||
         dto.storeImages !== undefined ||
-        dto.promoBanners !== undefined
+        dto.promoBanners !== undefined ||
+        dto.productMenu !== undefined
       ) {
         const currentMeta = (existing.metadata as Record<string, any>) || {};
         updateData.metadata = {
@@ -100,6 +101,9 @@ export class SettingsRepository {
           ...(dto.storeImages !== undefined ? { storeImages: dto.storeImages } : {}),
           ...(dto.promoBanners !== undefined
             ? { promoBanners: dto.promoBanners }
+            : {}),
+          ...(dto.productMenu !== undefined
+            ? { productMenu: dto.productMenu }
             : {}),
         };
       }
@@ -123,6 +127,7 @@ export class SettingsRepository {
           heroBanners: dto.heroBanners || DEFAULT_STORE_SETTINGS.heroBanners,
           storeImages: dto.storeImages || DEFAULT_STORE_SETTINGS.storeImages,
           promoBanners: dto.promoBanners ?? DEFAULT_STORE_SETTINGS.promoBanners,
+          ...(dto.productMenu ? { productMenu: dto.productMenu } : {}),
         },
         createdAt: now,
         updatedAt: now,

@@ -25,6 +25,7 @@ describe('AdminSettingsController', () => {
     heroBanners: ['/parner.jpg'],
     storeImages: ['/store/1.jpg'],
     promoBanners: ['/promo/uudai.jpg'],
+    productMenu: null,
     updatedAt: new Date(),
   };
 

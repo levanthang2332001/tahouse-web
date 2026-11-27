@@ -15,6 +15,7 @@ import {
 import { Type } from 'class-transformer';
 import { DefaultErrorCode } from '@/common/decorators';
 import { ErrorCode } from '@/common/constants';
+import { ProductMenuDto } from './product-menu.dto';
 
 /** Ảnh hợp lệ: đường dẫn tĩnh trong site ("/promo/a.jpg") hoặc URL https */
 const IMAGE_SRC_REGEX = /^(\/(?!\/)|https:\/\/)\S+$/i;
@@ -320,6 +321,17 @@ export class UpdateStoreSettingsDto {
   })
   @Matches(IMAGE_SRC_REGEX, { each: true, message: IMAGE_SRC_MESSAGE })
   promoBanners?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Cấu hình menu danh mục trang /products (nhóm → mục → danh mục/hãng). null = dùng menu mặc định',
+    type: ProductMenuDto,
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ProductMenuDto)
+  productMenu?: ProductMenuDto | null;
 
   @ApiPropertyOptional({
     description: 'Thông tin mở rộng khác',

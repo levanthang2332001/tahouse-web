@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { ProductMenuDto } from './product-menu.dto';
 import type {
   ISocialLinks,
   IStorePhoneNumber,
@@ -155,6 +156,13 @@ export class StoreSettingsResponseDto {
   })
   promoBanners: string[];
 
+  @ApiProperty({
+    type: ProductMenuDto,
+    nullable: true,
+    description: 'Cấu hình menu danh mục trang /products; null = frontend dùng menu mặc định',
+  })
+  productMenu: ProductMenuDto | null;
+
   @ApiProperty()
   updatedAt: Date;
 
@@ -220,6 +228,14 @@ export class StoreSettingsResponseDto {
       ? rawPromoBanners
       : fallback.promoBanners;
 
+    const rawProductMenu = (
+      entity?.metadata as Record<string, any> | undefined
+    )?.productMenu;
+    const productMenu =
+      rawProductMenu && typeof rawProductMenu === 'object' && Array.isArray(rawProductMenu.sections)
+        ? (rawProductMenu as ProductMenuDto)
+        : null;
+
     const dto = new StoreSettingsResponseDto();
     dto.id = entity?.id || fallback.id;
     dto.storeName = entity?.storeName || fallback.storeName;
@@ -235,6 +251,7 @@ export class StoreSettingsResponseDto {
     dto.heroBanners = heroBanners;
     dto.storeImages = storeImages;
     dto.promoBanners = promoBanners;
+    dto.productMenu = productMenu;
     dto.updatedAt = entity?.updatedAt ? new Date(entity.updatedAt) : new Date();
 
     return dto;

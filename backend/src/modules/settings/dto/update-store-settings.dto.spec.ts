@@ -46,3 +46,41 @@ describe('UpdateStoreSettingsDto image lists', () => {
     expect(await errorsFor({ metadata: ['a'] })).toEqual(['metadata']);
   });
 });
+
+describe('UpdateStoreSettingsDto productMenu', () => {
+  const validMenu = () => ({
+    showUnassigned: true,
+    unassignedTitle: 'DANH MỤC MỚI',
+    sections: [
+      {
+        id: 'Smart',
+        title: 'KÉT SẮT THÔNG MINH',
+        icon: 'vault',
+        items: [
+          { id: 'ket-kassler', name: 'Két Kassler', categories: ['ket-sat'], brand: 'kassler' },
+          { id: 'ket-mini', name: 'Két mini', categories: ['ket-mini'] },
+        ],
+      },
+    ],
+  });
+
+  it('accepts a valid menu and null (reset to default)', async () => {
+    expect(await errorsFor({ productMenu: validMenu() })).toEqual([]);
+    expect(await errorsFor({ productMenu: null })).toEqual([]);
+  });
+
+  it.each([
+    ['item without categories', (m: any) => (m.sections[0].items[0].categories = [])],
+    ['id with spaces', (m: any) => (m.sections[0].items[0].id = 'ket kassler')],
+    ['blank item name', (m: any) => (m.sections[0].items[0].name = '   ')],
+    ['blank section title', (m: any) => (m.sections[0].title = '')],
+    ['bad category slug', (m: any) => (m.sections[0].items[1].categories = ['../x'])],
+    ['bad brand slug', (m: any) => (m.sections[0].items[0].brand = 'a b')],
+    ['missing showUnassigned', (m: any) => delete m.showUnassigned],
+    ['sections not an array', (m: any) => (m.sections = {})],
+  ])('rejects %s', async (_label, mutate) => {
+    const menu = validMenu();
+    mutate(menu);
+    expect(await errorsFor({ productMenu: menu })).toEqual(['productMenu']);
+  });
+});
