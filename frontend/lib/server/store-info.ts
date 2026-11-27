@@ -3,23 +3,25 @@ import { backendFetch } from "@/lib/backend/client";
 import { FALLBACK_STORE_INFO, toStoreInfo, type StoreInfo } from "@/lib/store-info";
 import type { StoreSettings } from "@/lib/types/store-settings";
 
-const TTL_MS = 60 * 1000;
-let cached: { at: number; info: StoreInfo } | null = null;
+/** Bản tốt gần nhất, chỉ dùng khi backend lỗi */
+let lastGood: StoreInfo | null = null;
 
 /**
- * Public store contact details from `GET /settings`, cached for a minute across requests
- * (admin edits show up within that window) and memoized per request.
+ * Public store contact details from `GET /settings`, memoized per request.
+ *
+ * Không cache giữa các request: trang đã được dựng sẵn (ISR, `revalidate` ở app/layout.tsx) và admin lưu
+ * cấu hình sẽ gọi `revalidatePath`, nên lần dựng lại phải đọc dữ liệu mới. Cache 60s trong bộ nhớ trước đây
+ * khiến trang dựng lại vẫn lấy link Facebook/SĐT cũ dù admin đã lưu thành công.
  * Never throws: on failure the last good value, or the hardcoded fallback, is served.
  */
 export const getStoreInfo = cache(async (): Promise<StoreInfo> => {
-  if (cached && Date.now() - cached.at < TTL_MS) return cached.info;
   try {
     const settings = await backendFetch<StoreSettings>("/settings");
     const info = toStoreInfo(settings);
-    cached = { at: Date.now(), info };
+    lastGood = info;
     return info;
   } catch (error) {
     console.warn("[getStoreInfo] settings unavailable, using fallback:", error);
-    return cached?.info ?? FALLBACK_STORE_INFO;
+    return lastGood ?? FALLBACK_STORE_INFO;
   }
 });

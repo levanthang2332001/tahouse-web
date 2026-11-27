@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { checkAdminRequestAuth } from "@/lib/admin/auth";
 import { adminBackendFetch, adminErrorResponse } from "@/lib/admin/api-client";
@@ -189,6 +190,9 @@ export async function PUT(request: NextRequest) {
       body: JSON.stringify(input),
     });
     if (input.productMenu !== undefined) invalidateProductMenuCache();
+    // Thông tin cửa hàng (footer, liên hệ, mạng xã hội) nằm ở root layout → dựng lại mọi trang ở lần truy cập tới,
+    // để link Facebook/SĐT mới hiện ngay thay vì chờ hết hạn cache
+    revalidatePath("/", "layout");
     return NextResponse.json({ success: true, message: "Đã lưu cấu hình cửa hàng", settings });
   } catch (error) {
     console.error("[PUT /api/admin/settings]", error);
