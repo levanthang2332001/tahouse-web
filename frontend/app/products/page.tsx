@@ -706,11 +706,12 @@ function ProductListContent() {
 
           {/* Right Product Grid */}
           <div className="min-w-0 flex-1 [overflow-anchor:none]" ref={gridRef}>
-            {/* Banner ưu đãi: chỉ khi xem toàn bộ catalog ở trang 1; ẩn khi khách đã lọc/tìm/sang trang để không đẩy sản phẩm xuống */}
-            {page === 1 &&
-              isUnfilteredCatalogView(filter, selectedBrand, debouncedSearch, minPrice, maxPrice) && (
-                <PromoBanner className="mb-6 w-full" />
-              )}
+            {/* Banner ưu đãi: chỉ khi xem toàn bộ catalog; ẩn khi khách đã lọc/tìm để không đẩy sản phẩm xuống.
+                Không phụ thuộc `page`: "Xem thêm" chỉ nối thêm sản phẩm, nếu ẩn banner lúc page > 1
+                thì toàn bộ lưới bị đẩy lên và khách mất vị trí đang xem. */}
+            {isUnfilteredCatalogView(filter, selectedBrand, debouncedSearch, minPrice, maxPrice) && (
+              <PromoBanner className="mb-6 w-full" />
+            )}
 
             {/* Grid Header with Counts and Dropdowns */}
             <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
