@@ -4,15 +4,13 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, LayoutGrid } from "lucide-react";
-import { GoGoal } from "react-icons/go";
-import { GiAutoRepair } from "react-icons/gi";
-import { MdOutlineSecurity } from "react-icons/md";
+import { ArrowRight, Drill, Infinity as LongLasting, LayoutGrid, ListChecks } from "lucide-react";
 
+// Same icon set (lucide) as the rest of the site: pick from options, install, lasting use
 const CHECK_ITEMS = [
-  { icon: GoGoal, label: "Chọn đúng" },
-  { icon: GiAutoRepair, label: "Lắp đúng" },
-  { icon: MdOutlineSecurity, label: "Sử dụng lâu dài" },
+  { icon: ListChecks, label: "Chọn đúng" },
+  { icon: Drill, label: "Lắp đúng" },
+  { icon: LongLasting, label: "Sử dụng lâu dài" },
 ] as const;
 
 /** Kitchen styles shown on the right; picking a thumbnail swaps the large photo. */

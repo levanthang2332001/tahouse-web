@@ -2,9 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircle, Paperclip, RotateCcw, Send, ShieldCheck, Smartphone, X } from "lucide-react";
+import { Headset, House, MessageCircle, Paperclip, RotateCcw, Send, ShieldCheck, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { HouseIcon } from "@/components/ui/icons";
 import { streamChat } from "@/lib/api/chat";
 import type { ChatMessage as ApiChatMessage } from "@/lib/types/chat";
 import { useStoreInfo } from "@/context/StoreInfoContext";
@@ -487,11 +486,11 @@ export default function AIChatbot({
             {/* Guarantee banner with safe-area padding for mobile */}
             <div className="flex min-h-10 shrink-0 items-center justify-around bg-[#F5F1EA]/80 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] sm:min-h-11 sm:text-[11px] [@media(max-height:560px)]:hidden font-bold text-navy/80 border-t border-gray-light/30">
               <div className="flex items-center gap-1">
-                <Smartphone className="h-3.5 w-3.5 text-brand-green shrink-0" />
+                <Headset className="h-3.5 w-3.5 text-brand-green shrink-0" />
                 <span>Tư vấn miễn phí</span>
               </div>
               <div className="flex items-center gap-1">
-                <HouseIcon className="h-3.5 w-3.5 text-brand-green shrink-0" />
+                <House className="h-3.5 w-3.5 text-brand-green shrink-0" />
                 <span>Khảo sát tận nơi</span>
               </div>
               <div className="flex items-center gap-1">
