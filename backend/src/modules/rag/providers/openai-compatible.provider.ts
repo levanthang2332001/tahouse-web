@@ -12,6 +12,7 @@ export class OpenAiCompatibleProvider implements ILlmProvider {
   private readonly baseUrl: string;
   private readonly apiKey: string;
   private readonly modelName: string;
+  private readonly maxTokens: number;
 
   constructor(private readonly configService: ConfigService) {
     this.baseUrl =
@@ -20,6 +21,8 @@ export class OpenAiCompatibleProvider implements ILlmProvider {
     this.apiKey = this.configService.get<string>('LLM_API_KEY') || '';
     this.modelName =
       this.configService.get<string>('LLM_MODEL_NAME') || 'gpt-4o-mini';
+    this.maxTokens =
+      Number(this.configService.get<string>('LLM_MAX_TOKENS')) || 1600;
   }
 
   streamChat(
@@ -60,7 +63,9 @@ export class OpenAiCompatibleProvider implements ILlmProvider {
         body: JSON.stringify({
           model: this.modelName,
           messages,
-          max_tokens: 400,
+          // 400 cut replies off mid-product: Vietnamese text and image URLs take many tokens. 3 products with
+          // images, prices and Zalo tags fit in ~1200.
+          max_tokens: this.maxTokens,
           temperature: 0.3,
           stream: true,
         }),
@@ -80,12 +85,22 @@ export class OpenAiCompatibleProvider implements ILlmProvider {
           const reader = response.body.getReader();
           const decoder = new TextDecoder();
           let buffer = '';
+          let truncated = false;
+          const finish = () => {
+            // Hit max_tokens: close the reply politely instead of ending mid-sentence
+            if (truncated) {
+              subscriber.next(
+                '\n\n_(Câu trả lời hơi dài nên em tạm dừng ở đây. Anh/Chị nhắn "tiếp" để em gửi phần còn lại, hoặc chat Zalo để được tư vấn trực tiếp ạ.)_',
+              );
+            }
+            subscriber.complete();
+          };
 
           const read = async () => {
             try {
               const { done, value } = await reader.read();
               if (done) {
-                subscriber.complete();
+                finish();
                 return;
               }
 
@@ -97,7 +112,7 @@ export class OpenAiCompatibleProvider implements ILlmProvider {
                 const cleaned = line.trim();
                 if (!cleaned) continue;
                 if (cleaned.startsWith('data: [DONE]')) {
-                  subscriber.complete();
+                  finish();
                   return;
                 }
                 if (cleaned.startsWith('data: ')) {
@@ -105,6 +120,9 @@ export class OpenAiCompatibleProvider implements ILlmProvider {
                     const jsonStr = cleaned.slice(6);
                     const parsed = JSON.parse(jsonStr);
                     const content = parsed.choices?.[0]?.delta?.content;
+                    if (parsed.choices?.[0]?.finish_reason === 'length') {
+                      truncated = true;
+                    }
                     if (content) {
                       subscriber.next(content);
                     }

@@ -40,10 +40,15 @@ export class RagService {
     }
 
     return from(
-      this.retriever.retrieve(message, 4, validHistory, referer),
+      Promise.all([
+        this.retriever.retrieve(message, 4, validHistory, referer),
+        // Optional: the prompt still works without it, the model just cannot describe the whole catalog
+        this.retriever.catalogOverview?.().catch(() => '') ??
+          Promise.resolve(''),
+      ]),
     ).pipe(
-      mergeMap((context) => {
-        const systemPrompt = buildSystemPrompt(context, location);
+      mergeMap(([context, overview]) => {
+        const systemPrompt = buildSystemPrompt(context, location, overview);
         return this.llmProvider.streamChat(systemPrompt, message, validHistory);
       }),
     );

@@ -14,4 +14,7 @@ export interface IRetriever {
     history?: IChatMessage[],
     referer?: string,
   ): Promise<string>;
+
+  /** Short summary of everything the store sells (categories, brands, price ranges), if the retriever has one. */
+  catalogOverview?(): Promise<string>;
 }

@@ -68,6 +68,8 @@ export function formatProductContext(
     context += `- ID: ${p.id}\n`;
     context += `- Mã sản phẩm (Code): ${p.code}\n`;
     context += `- Tên sản phẩm: ${p.name}\n`;
+    // Product page on the website (accepts slug, code or id): the chat links the customer straight to it
+    context += `- Trang chi tiết sản phẩm (Product URL): /product/${encodeURIComponent(p.slug || p.code || p.id)}\n`;
     context += `- Thương hiệu: ${p.brand || ''}\n`;
     context += `- Danh mục: ${p.categoryName || p.category || ''}\n`;
 

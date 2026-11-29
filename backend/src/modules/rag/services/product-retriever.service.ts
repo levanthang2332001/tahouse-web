@@ -78,6 +78,111 @@ export function extractCodeTokens(text: string): string[] {
  * Trích xuất slug hoặc ID sản phẩm từ URL trang người dùng đang mở (Referer HTTP Header)
  * Ví dụ: "https://tahouse.vn/product/kl-989f" -> "kl-989f"
  */
+const STOPWORDS = new Set([
+  'a',
+  'ah',
+  'ak',
+  'anh',
+  'ban',
+  'cac',
+  'can',
+  'cho',
+  'chi',
+  'co',
+  'cua',
+  'da',
+  'de',
+  'duoc',
+  'em',
+  'gi',
+  'giup',
+  'hay',
+  'la',
+  'lam',
+  'minh',
+  'mot',
+  'muon',
+  'nao',
+  'nay',
+  'nha',
+  'nhe',
+  'nhung',
+  'oi',
+  'roi',
+  'shop',
+  'thi',
+  'toi',
+  'tim',
+  'van',
+  'va',
+  've',
+  'voi',
+  'xem',
+  'khong',
+  'cam',
+  'on',
+  'vay',
+  'the',
+  'dang',
+]);
+
+const hasDigit = (token: string) => /\d/.test(token);
+
+/** Removes "không cần / không muốn / không thích ..." clauses so negated features do not count as wanted. */
+export function stripNegations(norm: string): string {
+  return norm.replace(
+    /\bkhong (can|muon|thich|dung|lay|co|yeu cau)\b[^,.;!?\n]*/g,
+    ' ',
+  );
+}
+
+export function toKeywords(norm: string): string[] {
+  return stripNegations(norm)
+    .split(/[\s,./\-_+()!?;:]+/)
+    .filter((w) => w.length > 0 && !STOPWORDS.has(w));
+}
+
+/** Customer phrases -> category / subcategory slugs (see the categories table). */
+const DOOR_GROUPS: { phrases: string[]; slugs: string[] }[] = [
+  { phrases: ['cua go', 'chung cu', 'cua phong'], slugs: ['cua-go'] },
+  {
+    phrases: ['xingfa', 'cua nhom', 'cua sat', 'do nho'],
+    slugs: ['xingfa-sat'],
+  },
+  { phrases: ['cua kinh', 'cuong luc'], slugs: ['cua-kinh'] },
+  {
+    phrases: ['dai sanh', 'biet thu', 'ma vang', 'cua chinh'],
+    slugs: ['dai-sanh'],
+  },
+  {
+    phrases: ['cua cong', 'cong nha', 'ngoai troi', 'san vuon'],
+    slugs: ['cua-cong'],
+  },
+  {
+    phrases: ['khach san', 'homestay', 'can ho dich vu'],
+    slugs: ['khach-san'],
+  },
+  {
+    phrases: ['ket sat', 'ket mini', 'ket van phong'],
+    slugs: ['ket-sat', 'smart', 'ket-'],
+  },
+];
+
+function isLockOrSafe(
+  catNorm: string,
+  catSlug: string,
+  nameNorm: string,
+): boolean {
+  return (
+    catNorm.includes('khoa') ||
+    catNorm.includes('ket sat') ||
+    catSlug.startsWith('ket') ||
+    catSlug === 'smart' ||
+    nameNorm.startsWith('khoa') ||
+    nameNorm.includes('ket sat')
+  );
+}
+
 export function extractSlugFromReferer(referer?: string): string | null {
   if (!referer) return null;
   try {
@@ -102,6 +207,62 @@ export class ProductRetrieverService implements IRetriever {
     this.imageBaseUrl = this.configService.get<string>('IMAGE_BASE_URL') || '';
   }
 
+  /**
+   * What the store sells, computed from the live catalog: one line per category with brands, model count and
+   * price range. Lets the model answer "có hãng nào", "tầm giá bao nhiêu" and ask filtering questions from real data.
+   */
+  async catalogOverview(): Promise<string> {
+    const rawProducts = await this.productsService.getRawProducts();
+    if (!rawProducts || rawProducts.length === 0) return '';
+
+    const groups = new Map<
+      string,
+      {
+        name: string;
+        brands: Set<string>;
+        count: number;
+        min: number;
+        max: number;
+      }
+    >();
+    for (const p of rawProducts) {
+      const name = String(p.categoryName || p.categorySlug || '').trim();
+      if (!name) continue;
+      const key = removeDiacritics(name.toLowerCase())
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      const group = groups.get(key) ?? {
+        name,
+        brands: new Set<string>(),
+        count: 0,
+        min: Infinity,
+        max: 0,
+      };
+      if (p.brand) group.brands.add(String(p.brand));
+      group.count += 1;
+      const price = Number(p.price);
+      if (price > 0) {
+        group.min = Math.min(group.min, price);
+        group.max = Math.max(group.max, price);
+      }
+      groups.set(key, group);
+    }
+
+    const vnd = (n: number) => `${n.toLocaleString('vi-VN')} VNĐ`;
+    return [...groups.values()]
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+      .map((g) => {
+        const price =
+          g.max > 0
+            ? g.min === g.max
+              ? vnd(g.min)
+              : `${vnd(g.min)} – ${vnd(g.max)}`
+            : 'Liên hệ';
+        return `- ${g.name}: ${[...g.brands].sort().join(', ') || 'Không rõ hãng'} | ${g.count} mẫu | ${price}`;
+      })
+      .join('\n');
+  }
+
   async retrieve(
     query: string,
     limit = 5,
@@ -115,8 +276,11 @@ export class ProductRetrieverService implements IRetriever {
 
     const queryNorm = removeDiacritics(query.toLowerCase().trim());
     const queryAlnum = cleanAlnum(query);
-    const queryKeywords = queryNorm.split(/[\s,./\-_+()]+/).filter((w) => w.length > 0);
-    const queryCodeTokens = extractCodeTokens(query);
+    // "không cần nhận diện" must not boost face-recognition products: drop negated phrases and filler words
+    const queryKeywords = toKeywords(queryNorm);
+    // Code matching scores like an exact hit (+300), so only tokens that look like codes (contain a digit) take
+    // part: plain words matched too ("ngân sách" -> "ngan" == "ngăn kéo") and pulled in unrelated products.
+    const queryCodeTokens = extractCodeTokens(query).filter(hasDigit);
 
     // 1. Nhận diện trang chi tiết sản phẩm người dùng đang đứng (từ HTTP Referer)
     const refererSlug = extractSlugFromReferer(referer);
@@ -125,7 +289,10 @@ export class ProductRetrieverService implements IRetriever {
     // 2. Phân tích ngữ cảnh đa lượt (Multi-turn History Context)
     const recentMessages = (history || [])
       .slice(-4)
-      .filter((h) => h && typeof h.content === 'string' && h.content.trim().length > 0);
+      .filter(
+        (h) =>
+          h && typeof h.content === 'string' && h.content.trim().length > 0,
+      );
 
     const isFollowUpIntent =
       queryNorm.length <= 45 ||
@@ -178,14 +345,17 @@ export class ProductRetrieverService implements IRetriever {
     for (const msg of recentMessages) {
       const msgAlnum = cleanAlnum(msg.content);
       const msgNorm = removeDiacritics(msg.content.toLowerCase());
-      const msgTokens = extractCodeTokens(msg.content);
+      const msgTokens = extractCodeTokens(msg.content).filter(hasDigit);
 
       for (const p of rawProducts) {
         const pCodeAlnum = cleanAlnum(p.code || '');
         const pSlugAlnum = cleanAlnum(p.slug || '');
         const pNameNorm = removeDiacritics((p.name || '').toLowerCase());
 
-        const hasCodeMatch = msgTokens.some((t) => t.length >= 3 && (pCodeAlnum.includes(t) || pSlugAlnum.includes(t)));
+        const hasCodeMatch = msgTokens.some(
+          (t) =>
+            t.length >= 3 && (pCodeAlnum.includes(t) || pSlugAlnum.includes(t)),
+        );
 
         if (
           hasCodeMatch ||
@@ -202,6 +372,17 @@ export class ProductRetrieverService implements IRetriever {
         }
       }
     }
+
+    // Door type / product group usually comes one or two messages before "ngân sách linh hoạt", "không cần app"...
+    const intentNorm = stripNegations(
+      [
+        queryNorm,
+        ...recentMessages
+          .filter((m) => m.role === 'user')
+          .map((m) => removeDiacritics(m.content.toLowerCase())),
+      ].join(' , '),
+    );
+    const lockIntent = /\b(khoa|ket sat)\b/.test(intentNorm);
 
     // 3. Xử lý câu hỏi tổng quan về hãng (Brand Overview)
     const brands = [
@@ -267,7 +448,8 @@ export class ProductRetrieverService implements IRetriever {
           const limitedProducts = products.slice(0, 3);
           limitedProducts.forEach((p) => {
             const imgUrl = resolveMediaUrl(p.imageUrl || '', this.imageBaseUrl);
-            context += `- ${p.name} (Mã: ${p.code} | Giá: ${p.priceRange || 'Liên hệ'} | Ảnh đại diện: ${imgUrl})\n`;
+            const productUrl = `/product/${encodeURIComponent(p.slug || p.code || p.id)}`;
+            context += `- ${p.name} (Mã: ${p.code} | Giá: ${p.priceRange || 'Liên hệ'} | Ảnh đại diện: ${imgUrl} | Product URL: ${productUrl})\n`;
           });
           context += '\n';
         });
@@ -428,52 +610,24 @@ export class ProductRetrieverService implements IRetriever {
         }
       });
 
-      // --- Phân loại theo loại cửa (Door Type Mapping) ---
-      if (
-        queryNorm.includes('xingfa') ||
-        queryNorm.includes('nhom') ||
-        queryNorm.includes('do nho')
-      ) {
+      // --- Phân loại theo loại cửa / nhóm hàng (Door Type Mapping) ---
+      // On locks the door type is the CATEGORY (cua-go, cua-kinh, cua-cong, xingfa-sat, dai-sanh); subcategory is empty.
+      const groupSlugs = `${pCatSlug} ${pSubcatSlug}`;
+      for (const group of DOOR_GROUPS) {
         if (
-          pSubcatSlug.includes('xingfa') ||
-          pSubcatSlug.includes('nhom') ||
-          pNameNorm.includes('nhom') ||
-          pNameNorm.includes('xingfa')
+          group.phrases.some((phrase) => intentNorm.includes(phrase)) &&
+          (group.slugs.some((slug) => groupSlugs.includes(slug)) ||
+            group.phrases.some((phrase) => pNameNorm.includes(phrase)))
         ) {
-          score += 45;
+          score += 80;
         }
       }
-      if (queryNorm.includes('cua go') || queryNorm.includes('chung cu')) {
-        if (pSubcatSlug.includes('cua-go') || pNameNorm.includes('cua go')) {
-          score += 45;
-        }
-      }
-      if (queryNorm.includes('kinh') || queryNorm.includes('cuong luc')) {
-        if (pSubcatSlug.includes('cua-kinh') || pNameNorm.includes('kinh')) {
-          score += 45;
-        }
-      }
-      if (
-        queryNorm.includes('dai sanh') ||
-        queryNorm.includes('biet thu') ||
-        queryNorm.includes('ma vang')
-      ) {
-        if (
-          pSubcatSlug.includes('dai-sanh') ||
-          pCatSlug.includes('dai-sanh') ||
-          pNameNorm.includes('dai sanh')
-        ) {
-          score += 45;
-        }
-      }
-      if (
-        queryNorm.includes('cong') ||
-        queryNorm.includes('ngoai troi') ||
-        queryNorm.includes('san vuon')
-      ) {
-        if (pSubcatSlug.includes('cua-cong') || pNameNorm.includes('cong')) {
-          score += 45;
-        }
+
+      // Asked about locks / safes: products outside those groups (kitchen accessories mentioning "cửa", "gỗ"...)
+      // must not outrank them
+      if (lockIntent) {
+        if (isLockOrSafe(pCatNorm, pCatSlug, pNameNorm)) score += 30;
+        else score = Math.round(score * 0.3);
       }
 
       // --- Quét qua thông số kỹ thuật specs ---
@@ -549,8 +703,19 @@ export class ProductRetrieverService implements IRetriever {
     });
 
     // Lọc các sản phẩm có điểm lớn hơn 0 và sắp xếp giảm dần theo điểm số
-    let matches = scoredProducts
-      .filter((item) => item.score > 0)
+    let positive = scoredProducts.filter((item) => item.score > 0);
+    // Asked about locks / safes and some match: keep the model's context to those only
+    if (lockIntent) {
+      const locks = positive.filter(({ product: p }) =>
+        isLockOrSafe(
+          removeDiacritics((p.categoryName || p.category || '').toLowerCase()),
+          (p.categorySlug || '').toLowerCase(),
+          removeDiacritics((p.name || '').toLowerCase()),
+        ),
+      );
+      if (locks.length > 0) positive = locks;
+    }
+    let matches = positive
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map((item) => item.product);

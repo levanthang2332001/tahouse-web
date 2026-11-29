@@ -69,7 +69,10 @@ describe('ProductRetrieverService', () => {
   it('should retrieve product from previous turn when user asks follow-up', async () => {
     const history = [
       { role: 'user', content: 'Mẫu Kassler KL-989F' },
-      { role: 'assistant', content: 'Dạ đây là Khóa cửa vân tay Kassler KL-989F giá tốt ạ' },
+      {
+        role: 'assistant',
+        content: 'Dạ đây là Khóa cửa vân tay Kassler KL-989F giá tốt ạ',
+      },
     ];
     const result = await service.retrieve('cho xme đi', 4, history);
     expect(result).toContain('KL-989F');
@@ -81,13 +84,98 @@ describe('ProductRetrieverService', () => {
   });
 
   it('should prioritize product from current page URL (referer)', async () => {
-    const result = await service.retrieve('sản phẩm này có tốt không', 4, [], 'https://tahouse.vn/product/pl-7000');
+    const result = await service.retrieve(
+      'sản phẩm này có tốt không',
+      4,
+      [],
+      'https://tahouse.vn/product/pl-7000',
+    );
     expect(result).toContain('PL-7000');
     expect(result).toContain('Philips');
   });
 
   it('should match exact product code when user asks in natural language', async () => {
-    const result = await service.retrieve('cho mình hỏi mã KL - 989F này có những màu gì');
+    const result = await service.retrieve(
+      'cho mình hỏi mã KL - 989F này có những màu gì',
+    );
     expect(result).toContain('KL-989F');
+  });
+
+  describe('door type, negations and lock intent', () => {
+    const catalog = [
+      {
+        id: 'w1',
+        code: 'HB-WOOD',
+        slug: 'hb-wood',
+        name: 'Khóa Hubert HB-WOOD',
+        brand: 'Hubert',
+        categoryName: 'Khóa Cửa Gỗ',
+        categorySlug: 'cua-go',
+        price: 5000000,
+        features: ['Vân tay', 'Thẻ từ'],
+      },
+      {
+        id: 'f1',
+        code: 'KS-FACE',
+        slug: 'ks-face',
+        name: 'Khóa Kassler KS-FACE',
+        brand: 'Kassler',
+        categoryName: 'Khóa Đại Sảnh',
+        categorySlug: 'dai-sanh',
+        price: 30000000,
+        features: ['Nhận diện khuôn mặt', 'Vân tay'],
+      },
+      {
+        id: 'k1',
+        code: 'EG-DRAWER',
+        slug: 'eg-drawer',
+        name: 'Ngăn kéo gỗ tự nhiên cho cửa tủ bếp',
+        brand: 'Eurogold',
+        categoryName: 'Phụ kiện nhà bếp',
+        categorySlug: 'phu-kien-nha-bep',
+        price: 2000000,
+        description: 'Ngăn kéo gỗ tự nhiên, cửa tủ nhận diện chạm mở',
+      },
+    ];
+
+    beforeEach(() => {
+      productsService.getRawProducts.mockResolvedValue(catalog as any);
+    });
+
+    it('ranks wooden-door locks first when the door type was given in an earlier turn', async () => {
+      const result = await service.retrieve(
+        'không cần nhận diện, ngân sách linh hoạt',
+        4,
+        [
+          { role: 'user', content: 'tư vấn khóa cửa gỗ tự nhiên' },
+          { role: 'assistant', content: 'Dạ Anh/Chị cần tính năng gì ạ?' },
+        ],
+      );
+      expect(result.indexOf('HB-WOOD')).toBeGreaterThan(-1);
+      expect(result.indexOf('HB-WOOD')).toBeLessThan(
+        result.indexOf('KS-FACE') === -1 ? Infinity : result.indexOf('KS-FACE'),
+      );
+      // The kitchen drawer shares "gỗ tự nhiên", "cửa", "nhận diện" but is not a lock
+      const drawerAt = result.indexOf('EG-DRAWER');
+      expect(drawerAt === -1 || drawerAt > result.indexOf('HB-WOOD')).toBe(
+        true,
+      );
+    });
+
+    it('lists real categories, brands and price ranges in the catalog overview', async () => {
+      const overview = await service.catalogOverview();
+      expect(overview).toContain(
+        '- Khóa Cửa Gỗ: Hubert | 1 mẫu | 5.000.000 VNĐ',
+      );
+      expect(overview).toContain('Khóa Đại Sảnh: Kassler');
+      expect(overview).toContain('Phụ kiện nhà bếp: Eurogold');
+    });
+
+    it('gives the model a product page link for each matched product', async () => {
+      const result = await service.retrieve('khóa cửa gỗ');
+      expect(result).toContain(
+        'Trang chi tiết sản phẩm (Product URL): /product/hb-wood',
+      );
+    });
   });
 });
