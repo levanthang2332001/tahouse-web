@@ -4,6 +4,7 @@ import type { ChatRequest } from "@/lib/types/chat";
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_ITEMS = 50;
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,6 +62,11 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         message: trimmedMessage,
         history: validHistory,
+        // Only ids shaped like the ones the backend issues (UUIDs)
+        sessionId:
+          typeof body.sessionId === "string" && SESSION_ID.test(body.sessionId)
+            ? body.sessionId
+            : undefined,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(60000),

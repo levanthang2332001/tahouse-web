@@ -8,4 +8,5 @@ export type ChatMessage = {
 export type ChatRequest = {
   message: string;
   history?: ChatMessage[];
+  sessionId?: string;
 };

@@ -4,11 +4,12 @@ export async function streamChat(
   message: string,
   history: ChatMessage[],
   onChunk: (content: string) => void,
+  options: { sessionId?: string; onSessionId?: (id: string) => void } = {},
 ): Promise<string> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, history }),
+    body: JSON.stringify({ message, history, sessionId: options.sessionId }),
   });
 
   if (!res.ok || !res.body) {
@@ -29,12 +30,12 @@ export async function streamChat(
     buffer = lines.pop() ?? "";
 
     for (const line of lines) {
-      full = appendSseChunk(full, line, onChunk);
+      full = appendSseChunk(full, line, onChunk, options.onSessionId);
     }
   }
 
   if (buffer.trim()) {
-    full = appendSseChunk(full, buffer, onChunk);
+    full = appendSseChunk(full, buffer, onChunk, options.onSessionId);
   }
 
   return full;
@@ -44,6 +45,7 @@ function appendSseChunk(
   full: string,
   line: string,
   onChunk: (content: string) => void,
+  onSessionId?: (id: string) => void,
 ): string {
   if (!line.startsWith("data: ")) return full;
 
@@ -51,7 +53,9 @@ function appendSseChunk(
   if (!payload || payload === "[DONE]") return full;
 
   try {
-    const parsed = JSON.parse(payload) as { content?: string };
+    const parsed = JSON.parse(payload) as { content?: string; sessionId?: string };
+    // The backend announces its chat session first, so the next question continues it
+    if (typeof parsed.sessionId === "string") onSessionId?.(parsed.sessionId);
     if (parsed.content) {
       const next = full + parsed.content;
       onChunk(next);

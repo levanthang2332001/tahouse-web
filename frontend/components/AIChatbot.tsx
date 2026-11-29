@@ -2,13 +2,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircle, Paperclip, Send, ShieldCheck, Smartphone, X } from "lucide-react";
+import { MessageCircle, Paperclip, RotateCcw, Send, ShieldCheck, Smartphone, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { HouseIcon } from "@/components/ui/icons";
 import { streamChat } from "@/lib/api/chat";
 import type { ChatMessage as ApiChatMessage } from "@/lib/types/chat";
 import { useStoreInfo } from "@/context/StoreInfoContext";
-import { isSafeUrl } from "@/lib/sanitize-html";
+import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,133 +25,6 @@ const fallbackReply = (phones: string) =>
   `Xin lỗi, hệ thống tư vấn đang bận. Quý khách vui lòng gọi Hotline / Zalo: ${phones} để được hỗ trợ nhanh nhất.`;
 
 // ---------------------------------------------------------------------------
-// Markdown-lite renderer for streamed AI replies
-// ---------------------------------------------------------------------------
-function formatBold(text: string, keyPrefix: string): React.ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return (
-        <strong key={`${keyPrefix}-b-${index}`} className="font-bold text-navy">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    return <React.Fragment key={`${keyPrefix}-t-${index}`}>{part}</React.Fragment>;
-  });
-}
-
-function formatInline(text: string, keyPrefix = "inline"): React.ReactNode[] {
-  // Images first: ![alt](url)
-  const withImages = text.split(/(!\[[^\]]*\]\([^)]+\))/g);
-
-  return withImages.flatMap((chunk, chunkIndex) => {
-    const imageMatch = chunk.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-    if (imageMatch) {
-      const [, alt, src] = imageMatch;
-      if (!isSafeUrl(src)) {
-        return <React.Fragment key={`${keyPrefix}-img-${chunkIndex}`} />;
-      }
-      return (
-        <a
-          key={`${keyPrefix}-img-${chunkIndex}`}
-          href={src}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="my-2 block overflow-hidden rounded-xl border border-gray-light bg-cream"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={alt || "Hình sản phẩm"}
-            className="mx-auto max-h-52 w-full object-contain p-2"
-            loading="lazy"
-          />
-        </a>
-      );
-    }
-
-    // Links: [label](url) — skip already-consumed image syntax
-    const withLinks = chunk.split(/(\[[^\]]+\]\([^)]+\))/g);
-    return withLinks.flatMap((segment, segmentIndex) => {
-      const linkMatch = segment.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      if (linkMatch) {
-        const [, label, href] = linkMatch;
-        if (!isSafeUrl(href)) {
-          return (
-            <span key={`${keyPrefix}-text-${chunkIndex}-${segmentIndex}`}>
-              {label}
-            </span>
-          );
-        }
-        return (
-          <a
-            key={`${keyPrefix}-a-${chunkIndex}-${segmentIndex}`}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="break-all font-semibold text-brand-green underline underline-offset-2 hover:text-lime-dark"
-          >
-            {label}
-          </a>
-        );
-      }
-      return formatBold(segment, `${keyPrefix}-${chunkIndex}-${segmentIndex}`);
-    });
-  });
-}
-
-function ChatMessageContent({ content }: { content: string }) {
-  const blocks = content.split(/\n\n+/);
-
-  return (
-    <div className="space-y-2 break-words font-sans text-[13px] leading-relaxed text-navy text-left [overflow-wrap:anywhere]">
-      {blocks.map((block, blockIndex) => {
-        const trimmed = block.trim();
-        if (!trimmed) return null;
-
-        // Standalone markdown image block
-        const soloImage = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-        if (soloImage) {
-          return (
-            <div key={blockIndex} className="min-w-0">
-              {formatInline(trimmed, `block-${blockIndex}`)}
-            </div>
-          );
-        }
-
-        const lines = block.split("\n");
-        const isList = lines.every(
-          (line) => /^\s*[-*]\s/.test(line) || line.trim() === "",
-        );
-
-        if (isList && lines.some((line) => /^\s*[-*]\s/.test(line))) {
-          return (
-            <ul key={blockIndex} className="list-disc space-y-1 pl-4">
-              {lines
-                .filter((line) => /^\s*[-*]\s/.test(line))
-                .map((line, lineIndex) => (
-                  <li key={lineIndex}>
-                    {formatInline(
-                      line.replace(/^\s*[-*]\s+/, ""),
-                      `list-${blockIndex}-${lineIndex}`,
-                    )}
-                  </li>
-                ))}
-            </ul>
-          );
-        }
-
-        return (
-          <div key={blockIndex} className="whitespace-pre-wrap">
-            {formatInline(block, `p-${blockIndex}`)}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Welcome message content
 // ---------------------------------------------------------------------------
 const WELCOME_MESSAGE: Message = {
@@ -163,7 +36,7 @@ const WELCOME_MESSAGE: Message = {
 
 function WelcomeContent() {
   return (
-    <div className="space-y-2 text-left font-sans text-[13px] leading-relaxed text-navy">
+    <div className="space-y-2 text-left font-sans text-[13px] lg:text-[14px] leading-relaxed text-navy">
       <p className="text-[14px]">Chào anh/chị 👋</p>
       <p className="font-bold">TA HOUSE có thể hỗ trợ:</p>
       <div className="space-y-1 pl-1">
@@ -207,6 +80,55 @@ function toApiHistory(messages: Message[]): ApiChatMessage[] {
 }
 
 // ---------------------------------------------------------------------------
+// Conversation persistence (per browser): survives F5 and page navigation
+// ---------------------------------------------------------------------------
+const STORAGE_KEY = "tahouse-chat-v1";
+const STORAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const STORED_MESSAGES_MAX = 60;
+
+type StoredChat = { sessionId?: string; messages: Message[]; savedAt: number };
+
+function loadStoredChat(): StoredChat | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as StoredChat;
+    if (!Array.isArray(data.messages) || Date.now() - data.savedAt > STORAGE_TTL_MS) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    const messages = data.messages.filter(
+      (m) =>
+        m &&
+        typeof m.id === "string" &&
+        (m.sender === "user" || m.sender === "ai") &&
+        typeof m.content === "string",
+    );
+    return { sessionId: typeof data.sessionId === "string" ? data.sessionId : undefined, messages, savedAt: data.savedAt };
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredChat(sessionId: string | undefined, messages: Message[]) {
+  try {
+    const finished = messages.filter((m) => m.id !== "welcome" && !m.streaming);
+    if (finished.length === 0) {
+      window.localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    const data: StoredChat = {
+      sessionId,
+      messages: finished.slice(-STORED_MESSAGES_MAX),
+      savedAt: Date.now(),
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Storage blocked (private mode, quota): the chat still works, it just is not kept
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
 export default function AIChatbot({
@@ -220,27 +142,65 @@ export default function AIChatbot({
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+  // Restored on first client render. The panel only renders once opened, so the server markup never shows
+  // messages and a restored conversation cannot cause a hydration mismatch.
+  const [stored] = useState(() => (typeof window === "undefined" ? null : loadStoredChat()));
+  const [messages, setMessages] = useState<Message[]>(() => [
+    WELCOME_MESSAGE,
+    ...(stored?.messages ?? []),
+  ]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  // Backend chat session, so follow-up questions land in the same conversation (and the same admin log entry)
+  const sessionIdRef = useRef<string | undefined>(stored?.sessionId);
+  const stickToBottomRef = useRef(true);
+
+  useEffect(() => {
+    if (isTyping) return;
+    saveStoredChat(sessionIdRef.current, messages);
+  }, [messages, isTyping]);
+
+  const resetConversation = () => {
+    sessionIdRef.current = undefined;
+    stickToBottomRef.current = true;
+    setMessages([WELCOME_MESSAGE]);
+  };
 
   const getTime = () => {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   };
 
-  const nextId = (sender: Message["sender"]) => `${++nextIdRef.current}-${sender}`;
+  // Time-based prefix: ids stay unique next to messages restored from an earlier visit
+  const nextId = (sender: Message["sender"]) =>
+    `${Date.now().toString(36)}-${++nextIdRef.current}-${sender}`;
 
-  useEffect(() => {
+  // Follow the conversation unless the reader scrolled up. Decided from the reader's own scrolling, not after a
+  // render: a streamed chunk or a late-loading product image can grow the list by more than any threshold.
+  const scrollToBottom = () => {
+    const container = messagesContainerRef.current;
+    if (container) container.scrollTop = container.scrollHeight;
+  };
+
+  const handleMessagesScroll = () => {
     const container = messagesContainerRef.current;
     if (!container) return;
+    stickToBottomRef.current =
+      container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+  };
 
-    const isNearBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight < 120;
+  // The list's height changes on every streamed chunk and when images inside replies load
+  const observeMessages = (content: HTMLDivElement | null) => {
+    if (!content) return;
+    const observer = new ResizeObserver(() => {
+      if (stickToBottomRef.current) scrollToBottom();
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  };
 
-    if (isNearBottom) {
-      container.scrollTop = container.scrollHeight;
-    }
+  useEffect(() => {
+    if (stickToBottomRef.current) scrollToBottom();
   }, [messages, isTyping]);
 
   const sendMessage = async (text: string, label?: string) => {
@@ -265,18 +225,30 @@ export default function AIChatbot({
 
     const history = toApiHistory(messages);
 
+    // Sending always brings the reader back to the latest message
+    stickToBottomRef.current = true;
     setMessages((prev) => [...prev, userMessage, aiMessage]);
     setInputValue("");
     setIsTyping(true);
 
     try {
-      const reply = await streamChat(trimmed, history, (content) => {
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === aiMessageId ? { ...msg, content, time: getTime() } : msg,
-          ),
-        );
-      });
+      const reply = await streamChat(
+        trimmed,
+        history,
+        (content) => {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === aiMessageId ? { ...msg, content, time: getTime() } : msg,
+            ),
+          );
+        },
+        {
+          sessionId: sessionIdRef.current,
+          onSessionId: (id) => {
+            sessionIdRef.current = id;
+          },
+        },
+      );
 
       setMessages((prev) =>
         prev.map((msg) =>
@@ -330,7 +302,7 @@ export default function AIChatbot({
         <div className={`fixed z-40 flex items-center gap-2 ${launcherClassName}`}>
           <button
             onClick={() => setIsChatbotOpen(true)}
-            className="flex h-14 w-14 sm:h-16 sm:w-16 cursor-pointer items-center justify-center rounded-full bg-brand-green text-white shadow-[0_10px_30px_rgba(121,193,67,0.4)] transition-all hover:bg-lime-dark hover:scale-105 active:scale-95"
+            className="flex h-14 w-14 sm:h-16 sm:w-16 cursor-pointer items-center justify-center rounded-full bg-brand-green-deep text-white shadow-lg transition-all hover:bg-brand-green-deeper hover:scale-105 active:scale-95"
             aria-label="Mở khung tư vấn trực tuyến"
           >
             <MessageCircle className="h-7 w-7 sm:h-8 sm:w-8 stroke-[2.2]" />
@@ -360,7 +332,7 @@ export default function AIChatbot({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: "100%", scale: 0.96 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 bottom-0 z-50 flex h-[86dvh] max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-cream shadow-2xl sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[620px] sm:max-h-[640px] sm:w-[400px] sm:max-w-[400px] sm:rounded-[28px]"
+            className="fixed inset-x-0 bottom-0 z-50 flex h-[86dvh] max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-cream shadow-2xl sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[min(680px,calc(100dvh-2.5rem))] sm:max-h-none sm:w-[420px] sm:rounded-[28px] lg:right-6 lg:bottom-6 lg:h-[min(760px,calc(100dvh-3rem))] lg:w-[460px] 2xl:h-[min(820px,calc(100dvh-3rem))] 2xl:w-[480px]"
           >
             {/* Header with mobile drag indicator */}
             <div className="flex flex-col shrink-0 bg-[#092f3a] text-white shadow-md">
@@ -389,6 +361,18 @@ export default function AIChatbot({
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                     Online
                   </span>
+                  {messages.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={resetConversation}
+                      disabled={isTyping}
+                      className="cursor-pointer rounded-lg p-1.5 text-cream/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40"
+                      aria-label="Bắt đầu cuộc trò chuyện mới"
+                      title="Cuộc trò chuyện mới"
+                    >
+                      <RotateCcw className="h-[18px] w-[18px] stroke-[2.2]" />
+                    </button>
+                  )}
                   <button
                     onClick={() => setIsChatbotOpen(false)}
                     className="cursor-pointer rounded-lg p-1.5 text-cream/80 transition-colors hover:bg-white/10 hover:text-white"
@@ -412,9 +396,11 @@ export default function AIChatbot({
             {/* Message list - dynamically scrolls without breaking layout */}
             <div
               ref={messagesContainerRef}
+              onScroll={handleMessagesScroll}
               data-lenis-prevent
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-warm-cream/50 px-3.5 sm:px-4 py-4 sm:py-5 space-y-5 invisible-scrollbar"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-warm-cream/50 px-3.5 sm:px-4 py-4 sm:py-5 invisible-scrollbar"
             >
+              <div ref={observeMessages} className="space-y-5">
               {messages.map((msg) => {
                 if (msg.sender === "ai" && msg.streaming && !msg.content) {
                   return null;
@@ -429,7 +415,7 @@ export default function AIChatbot({
                         {msg.id === "welcome" ? (
                           <WelcomeContent />
                         ) : (
-                          <ChatMessageContent content={msg.content} />
+                          <ChatMarkdown content={msg.content} zaloUrl={store.zaloUrl} />
                         )}
                         <span className="block mt-2 text-right text-[9px] font-semibold text-navy/40">
                           {msg.time}
@@ -438,7 +424,7 @@ export default function AIChatbot({
                     </div>
                   ) : (
                     <div className="flex justify-end">
-                      <div className="min-w-0 max-w-[82%] overflow-hidden break-words rounded-2xl rounded-tr-sm bg-brand-green p-3.5 sm:p-4 font-sans text-[13px] font-semibold leading-relaxed text-white shadow-sm [overflow-wrap:anywhere]">
+                      <div className="min-w-0 max-w-[82%] overflow-hidden break-words rounded-2xl rounded-tr-sm bg-brand-green-deep p-3.5 sm:p-4 font-sans text-[13px] lg:text-[14px] font-semibold leading-relaxed text-white shadow-sm [overflow-wrap:anywhere]">
                         <p className="text-left whitespace-pre-wrap">{msg.content}</p>
                         <span className="block mt-2 text-right text-[9px] font-semibold text-white/70">
                           {msg.time}
@@ -461,6 +447,7 @@ export default function AIChatbot({
                   </div>
                 </div>
               )}
+              </div>
             </div>
 
             {/* Input bar */}
@@ -475,7 +462,7 @@ export default function AIChatbot({
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder="Nhập tin nhắn..."
                   disabled={isTyping}
-                  className="flex-1 min-w-0 border-none bg-transparent py-1 text-[13px] font-semibold text-navy placeholder-navy/35 focus:outline-none disabled:opacity-50"
+                  className="flex-1 min-w-0 border-none bg-transparent py-1 text-base font-semibold text-navy placeholder-navy/35 focus:outline-none disabled:opacity-50"
                 />
                 <button
                   type="button"
@@ -489,7 +476,7 @@ export default function AIChatbot({
                 <button
                   type="submit"
                   disabled={isTyping || !inputValue.trim()}
-                  className="flex h-8 w-8 cursor-pointer shrink-0 items-center justify-center rounded-xl bg-brand-green text-white shadow-sm transition-all hover:scale-105 hover:bg-lime-dark disabled:opacity-50 disabled:hover:scale-100"
+                  className="flex h-8 w-8 cursor-pointer shrink-0 items-center justify-center rounded-xl bg-brand-green-deep text-white shadow-sm transition-all hover:scale-105 hover:bg-brand-green-deeper disabled:opacity-50 disabled:hover:scale-100"
                   aria-label="Gửi tin nhắn"
                 >
                   <Send className="h-3.5 w-3.5 fill-current" />
@@ -498,7 +485,7 @@ export default function AIChatbot({
             </div>
 
             {/* Guarantee banner with safe-area padding for mobile */}
-            <div className="flex h-10 sm:h-11 shrink-0 items-center justify-around bg-[#F5F1EA]/80 px-2 pb-[env(safe-area-inset-bottom,0px)] text-[9px] sm:text-[10px] font-bold text-navy/80 border-t border-gray-light/30">
+            <div className="flex min-h-10 shrink-0 items-center justify-around bg-[#F5F1EA]/80 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-[10px] sm:min-h-11 sm:text-[11px] [@media(max-height:560px)]:hidden font-bold text-navy/80 border-t border-gray-light/30">
               <div className="flex items-center gap-1">
                 <Smartphone className="h-3.5 w-3.5 text-brand-green shrink-0" />
                 <span>Tư vấn miễn phí</span>
