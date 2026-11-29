@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { ArrowRight, ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, LayoutGrid } from "lucide-react";
 import { GoGoal } from "react-icons/go";
 import { GiAutoRepair } from "react-icons/gi";
 import { MdOutlineSecurity } from "react-icons/md";
@@ -15,241 +15,195 @@ const CHECK_ITEMS = [
   { icon: MdOutlineSecurity, label: "Sử dụng lâu dài" },
 ] as const;
 
-const slideVariants: Variants = {
-  enter: (d: number) => ({
-    x: d > 0 ? "100%" : "-100%",
-  }),
-  center: {
-    x: 0,
-    transition: {
-      x: { duration: 0.65, ease: [0.16, 1, 0.3, 1] as const },
-    },
+/** Kitchen styles shown on the right; picking a thumbnail swaps the large photo. */
+const KITCHEN_STYLES = [
+  {
+    label: "Gỗ ấm & trắng",
+    src: "/hero/bep-go-am-trang.jpg",
+    alt: "Phối cảnh bếp chữ L tủ trên trắng, tủ dưới vân gỗ, tủ lạnh đen",
   },
-  exit: (d: number) => ({
-    x: d > 0 ? "-100%" : "100%",
-    transition: {
-      x: { duration: 0.65, ease: [0.16, 1, 0.3, 1] as const },
-    },
-  }),
-};
+  {
+    label: "Trắng bóng sang trọng",
+    src: "/hero/bep-trang-bong.jpg",
+    alt: "Phối cảnh bếp chữ L toàn bộ tủ trắng bóng, hộc kệ có đèn",
+  },
+  {
+    label: "Xám kem hiện đại",
+    src: "/hero/bep-xam-kem.jpg",
+    alt: "Phối cảnh bếp chữ L tủ xám kem bóng, ốp đá vân mây",
+  },
+  {
+    label: "Champagne cao cấp",
+    src: "/hero/bep-champagne.jpg",
+    alt: "Phối cảnh bếp chữ U tông champagne, trần đèn hắt và đèn thả tròn",
+  },
+] as const;
+
+const DEFAULT_STYLE = KITCHEN_STYLES.length - 1;
 
 export default function HeroSection() {
-  const [banners, setBanners] = useState<string[]>(["/parner.jpg"]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
-
-  const paginate = useCallback(
-    (newDirection: number) => {
-      setDirection(newDirection);
-      setCurrentIndex((prev) => {
-        if (newDirection > 0) {
-          return (prev + 1) % banners.length;
-        }
-        return (prev - 1 + banners.length) % banners.length;
-      });
-    },
-    [banners.length],
-  );
-
-  useEffect(() => {
-    fetch("/api/settings", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data?.heroBanners) && data.heroBanners.length > 0) {
-          setBanners(data.heroBanners);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  // Auto scroll to the left every 8s
-  useEffect(() => {
-    if (banners.length <= 1) return;
-    const interval = setInterval(() => {
-      paginate(1);
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [banners.length, paginate]);
-
-  const activeBanner = banners[currentIndex] || "/parner.jpg";
+  const [active, setActive] = useState<number>(DEFAULT_STYLE);
+  const style = KITCHEN_STYLES[active];
 
   return (
-    <section className="relative w-full bg-white overflow-hidden py-12 lg:py-20 flex items-center min-h-[550px] lg:min-h-[650px] border-b border-gray-light/35">
-      {/* Right-aligned background image carousel with auto scroll & swipe */}
-      <div className="absolute top-0 right-0 h-full w-full lg:w-1/2 z-0 group overflow-hidden">
-        <div className="relative h-full w-full">
-          <AnimatePresence initial={false} custom={direction}>
-            <motion.div
-              key={currentIndex}
-              custom={direction}
-              variants={slideVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              drag={banners.length > 1 ? "x" : false}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.25}
-              onDragEnd={(_, info) => {
-                const swipeThreshold = 40;
-                if (info.offset.x < -swipeThreshold || info.velocity.x < -300) {
-                  // Vuốt sang trái (swiped left) -> chuyển sang slide kế tiếp
-                  paginate(1);
-                } else if (info.offset.x > swipeThreshold || info.velocity.x > 300) {
-                  // Vuốt sang phải (swiped right) -> chuyển về slide trước
-                  paginate(-1);
-                }
-              }}
-              className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing touch-pan-y"
-            >
-              <Image
-                src={activeBanner}
-                alt={`TA HOUSE Smart Kitchen Solutions - Banner ${currentIndex + 1}`}
-                fill
-                priority={currentIndex === 0}
-                unoptimized
-                draggable={false}
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover select-none pointer-events-none"
-              />
-            </motion.div>
-          </AnimatePresence>
-
-          {/* Pagination indicators and controls when more than 1 image */}
-          {banners.length > 1 && (
-            <>
-              {/* Dots navigation (centered) */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-white/80 backdrop-blur-xs px-3 py-1.5 rounded-full shadow-xs">
-                {banners.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      if (idx !== currentIndex) {
-                        setDirection(idx > currentIndex ? 1 : -1);
-                        setCurrentIndex(idx);
-                      }
-                    }}
-                    aria-label={`Chuyển tới slide ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all duration-300 ${
-                      idx === currentIndex
-                        ? "w-6 bg-brand-green"
-                        : "w-2 bg-navy/25 hover:bg-navy/50"
-                    }`}
-                  />
-                ))}
-              </div>
-
-              {/* Previous button on left edge */}
-              <button
-                type="button"
-                onClick={() => paginate(-1)}
-                aria-label="Slide trước"
-                className="absolute top-1/2 -translate-y-1/2 left-3 sm:left-4 z-20 w-10 sm:w-12 h-20 sm:h-24 rounded-2xl bg-white/25 hover:bg-white/55 backdrop-blur-md text-navy/60 hover:text-navy border border-white/30 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 hover:scale-105"
-              >
-                <ChevronLeft className="h-7 w-7 sm:h-8 sm:w-8 stroke-[2.2]" />
-              </button>
-
-              {/* Next button on right edge */}
-              <button
-                type="button"
-                onClick={() => paginate(1)}
-                aria-label="Slide sau"
-                className="absolute top-1/2 -translate-y-1/2 right-3 sm:right-4 z-20 w-10 sm:w-12 h-20 sm:h-24 rounded-2xl bg-white/25 hover:bg-white/55 backdrop-blur-md text-navy/60 hover:text-navy border border-white/30 shadow-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 hover:scale-105"
-              >
-                <ChevronRight className="h-7 w-7 sm:h-8 sm:w-8 stroke-[2.2]" />
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Content container (left-aligned on desktop) */}
-      <div className="relative z-20 mx-auto flex w-full max-w-[1440px] px-6 lg:px-12">
-        <div className="hidden lg:block max-w-2xl text-left">
-          {/* Subtitle accent */}
-          <motion.div
+    <section className="w-full bg-cream">
+      {/* One warm surface with the header and the stats strip below: no white/cream split */}
+      <div className="grid lg:min-h-[640px] lg:grid-cols-2">
+        {/* Left: message + CTAs */}
+        {/* Outer padding lines the content up with the 1440px header container (px-12 inside it) */}
+        <div className="flex flex-col justify-center gap-7 px-6 py-12 lg:py-[72px] lg:pr-14 lg:pl-[max(3rem,calc((100vw-1440px)/2+3rem))]">
+          <motion.p
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
-            className="flex items-center gap-3 mb-6"
+            className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-champagne-ink"
           >
             <span className="h-[1.5px] w-8 bg-champagne" />
-            <span className="text-xs font-bold uppercase tracking-widest text-champagne">
-              SMART LIVING SOLUTIONS
-            </span>
-          </motion.div>
+            Smart living solutions
+          </motion.p>
 
-          {/* H1 */}
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.12 }}
-            className="mb-6 font-sans text-3xl sm:text-6xl lg:text-7xl font-bold leading-tight tracking-tight text-navy lg:tracking-tighter"
+            className="font-sans text-4xl font-bold leading-[1.15] tracking-tight text-navy sm:text-5xl xl:text-[64px]"
           >
-            Thiết bị phù hợp<br />cho từng gia đình
+            Thiết bị phù hợp cho từng gia đình
           </motion.h1>
 
-          {/* Description with inline brand logo */}
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="mb-8 max-w-lg text-sm font-semibold leading-relaxed text-navy/80 md:text-base"
+            className="max-w-[470px] text-sm font-semibold leading-relaxed text-navy/80 md:text-base"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logoTAtitle1.svg"
               alt="TA HOUSE"
-              className="inline-block h-3.5 md:h-[15px] w-auto align-middle mr-1 relative top-[1px]"
+              className="relative top-[1px] mr-1 inline-block h-3.5 w-auto align-middle md:h-[15px]"
             />{" "}
-            chuyên tư vấn giải pháp thiết bị bếp, phụ kiện tủ bếp và khóa điện tử phù hợp với nhu cầu sử dụng thực tế.
+            chuyên tư vấn giải pháp thiết bị bếp, phụ kiện tủ bếp và khóa điện
+            tử phù hợp với nhu cầu sử dụng thực tế.
           </motion.p>
 
-          {/* Checklist items */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.27 }}
-            className="flex flex-col sm:flex-row sm:items-center gap-y-3.5 gap-x-6 mb-10 text-sm font-semibold text-navy"
+            className="flex flex-wrap items-center gap-x-5 gap-y-3.5 text-sm font-semibold text-navy"
           >
             {CHECK_ITEMS.map((item, i) => {
               const Icon = item.icon;
               return (
                 <React.Fragment key={item.label}>
-                  {i > 0 && <span className="hidden sm:inline text-navy/25">•</span>}
-                  <div className="flex items-center gap-3 group">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-green/10 text-brand-green border border-brand-green/20 shadow-xs transition-transform duration-300 group-hover:scale-110">
+                  {i > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="h-[5px] w-[5px] rounded-full bg-gray-light"
+                    />
+                  )}
+                  <span className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-green/20 bg-brand-green/10 text-brand-green">
                       <Icon size={16} />
-                    </div>
+                    </span>
                     <span className="tracking-wide">{item.label}</span>
-                  </div>
+                  </span>
                 </React.Fragment>
               );
             })}
           </motion.div>
 
-          {/* CTA buttons */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.33 }}
-            className="flex flex-wrap items-center gap-4"
+            className="flex flex-wrap items-center gap-3.5 pt-1.5"
           >
             <Link
-              href="/products"
-              className="flex items-center gap-2 bg-brand-green hover:bg-lime-dark px-8 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider text-white transition-all shadow-md shadow-brand-green/20"
+              href="/contact"
+              className="flex items-center gap-2.5 rounded-full bg-brand-green-deep px-7 py-4 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-all hover:bg-brand-green-deeper"
             >
               Tư vấn giải pháp
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/products"
-              className="group flex items-center gap-2 bg-cream border border-gray-light hover:border-brand-green hover:text-brand-green px-8 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider text-navy transition-all shadow-sm"
+              className="group flex items-center gap-2.5 rounded-full border border-gray-light bg-white px-7 py-4 text-xs font-bold uppercase tracking-wider text-navy shadow-sm transition-all hover:border-brand-green hover:text-brand-green"
             >
               Xem sản phẩm
-              <LayoutGrid className="h-4 w-4 text-navy/70 group-hover:text-brand-green transition-colors" />
+              <LayoutGrid className="h-4 w-4 text-navy/70 transition-colors group-hover:text-brand-green" />
             </Link>
           </motion.div>
+        </div>
+
+        {/* Right: large kitchen photo + style picker */}
+        <div className="flex flex-col justify-center gap-[18px] px-6 py-10 lg:pl-12 lg:pr-[max(3rem,calc((100vw-1440px)/2+3rem))]">
+          <div className="relative h-[260px] overflow-hidden rounded-[20px] sm:h-[360px] lg:h-[430px]">
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={style.src}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.45 }}
+                className="absolute inset-0"
+              >
+                <Image
+                  src={style.src}
+                  alt={style.alt}
+                  fill
+                  priority={active === DEFAULT_STYLE}
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover object-[50%_45%]"
+                />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <div
+            className="grid grid-cols-4 gap-3"
+            role="group"
+            aria-label="Chọn phong cách bếp"
+          >
+            {KITCHEN_STYLES.map((item, i) => {
+              const selected = i === active;
+              return (
+                <button
+                  key={item.src}
+                  type="button"
+                  onClick={() => setActive(i)}
+                  aria-pressed={selected}
+                  className="group flex min-w-0 flex-col gap-2 text-left"
+                >
+                  <span
+                    className={`relative block h-16 w-full overflow-hidden rounded-[10px] transition sm:h-[84px] ${
+                      selected
+                        ? "outline outline-[3px] outline-offset-2 outline-brand-green"
+                        : "opacity-85 group-hover:opacity-100"
+                    }`}
+                  >
+                    <Image
+                      src={item.src}
+                      alt=""
+                      fill
+                      sizes="(max-width: 1024px) 25vw, 140px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <span
+                    className={`text-[11px] leading-snug sm:text-xs ${
+                      selected
+                        ? "font-bold text-navy"
+                        : "font-semibold text-navy/70 group-hover:text-navy"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

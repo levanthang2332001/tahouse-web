@@ -19,7 +19,7 @@ export default function CtaBanner() {
         </div>
         <Link
           href="#contact"
-          className="group flex shrink-0 items-center gap-2.5 rounded-full bg-brand-green px-8 py-4 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-lime-dark shadow-md shadow-brand-green/20"
+          className="group flex shrink-0 items-center gap-2.5 rounded-full bg-brand-green-deep px-8 py-4 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-brand-green-deeper shadow-sm"
         >
           Liên hệ tư vấn
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

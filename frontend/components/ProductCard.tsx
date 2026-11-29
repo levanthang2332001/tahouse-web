@@ -39,7 +39,7 @@ export default function ProductCard({
       return {
         text: "ĐỀ XUẤT",
         icon: <Sparkles size={11} className="text-white" />,
-        className: "bg-brand-green text-white shadow-sm",
+        className: "bg-brand-green-deep text-white shadow-sm",
       };
     }
     if (lowerId.includes("purifier") || lowerId.includes("spice") || lowerId.includes("gate")) {
@@ -97,7 +97,7 @@ export default function ProductCard({
               fill
               priority={priority}
               sizes="(max-width: 768px) 100vw, 280px"
-              className="object-contain transition-transform duration-700 ease-out group-hover:scale-105"
+              className="object-contain"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-neutral/40 text-[11px] font-semibold uppercase tracking-wider text-navy/35">
@@ -194,7 +194,7 @@ export default function ProductCard({
 
           <div className="mt-4 pt-3 border-t border-gray-light/50 space-y-2">
             <Link href={`/product/${product.id}`} className="block w-full">
-              <button className="w-full rounded-xl bg-brand-green py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-white shadow-sm shadow-brand-green/20 hover:bg-[#68a83a] transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+              <button className="w-full rounded-xl bg-brand-green-deep py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-white shadow-sm hover:bg-brand-green-deeper transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                 <span>Tư Vấn & Nhận Ưu Đãi</span>
               </button>
             </Link>
@@ -224,7 +224,7 @@ export default function ProductCard({
             fill
             priority={priority}
             sizes={isLarge ? "(max-width: 768px) 100vw, 450px" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"}
-            className="object-contain transition-transform duration-700 ease-out group-hover:scale-105"
+            className="object-contain"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-neutral/40 text-[11px] font-semibold uppercase tracking-wider text-navy/35">
@@ -329,7 +329,7 @@ export default function ProductCard({
         <div className="w-full pt-1">
           <Link href={`/product/${product.id}`} className="block w-full">
             <button
-              className={`w-full rounded-xl border border-brand-green bg-[#F8F7F3] text-center font-extrabold uppercase tracking-wider text-brand-green transition-all duration-300 hover:bg-brand-green hover:text-white hover:border-brand-green hover:shadow-md hover:shadow-brand-green/20 flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`w-full rounded-xl border border-brand-green bg-[#F8F7F3] text-center font-extrabold uppercase tracking-wider text-brand-green transition-all duration-300 hover:bg-brand-green-deep hover:text-white hover:border-brand-green-deep flex items-center justify-center gap-1.5 cursor-pointer ${
                 isLarge ? "py-3 text-[12px]" : "py-2.5 text-[11px]"
               }`}
             >

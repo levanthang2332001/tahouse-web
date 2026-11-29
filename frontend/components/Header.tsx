@@ -151,7 +151,7 @@ function HeaderSearchForm({
         <button
           type="submit"
           aria-label="Tìm kiếm"
-          className="shrink-0 flex items-center justify-center rounded-xl bg-brand-green p-2 text-white shadow-xs hover:bg-[#68a83a] transition-all cursor-pointer"
+          className="shrink-0 flex items-center justify-center rounded-xl bg-brand-green-deep p-2 text-white shadow-xs hover:bg-brand-green-deeper transition-all cursor-pointer"
         >
           <Search className="h-4 w-4" />
         </button>
@@ -204,7 +204,7 @@ function HeaderSearchForm({
                             <img
                               src={item.imageUrl}
                               alt={item.name}
-                              className="h-full w-full object-contain p-1 transition-transform duration-200 group-hover:scale-105"
+                              className="h-full w-full object-contain p-1"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center bg-neutral/40 text-[9px] text-navy/40">
@@ -385,7 +385,7 @@ function HeaderContent() {
 
           <Link
             href="/#contact"
-            className="rounded-full bg-brand-green px-6 py-3 text-xs font-medium uppercase tracking-wider text-white transition-colors hover:bg-lime-dark"
+            className="rounded-full bg-brand-green-deep px-6 py-3 text-xs font-medium uppercase tracking-wider text-white transition-colors hover:bg-brand-green-deeper"
           >
             Tư vấn ngay
           </Link>

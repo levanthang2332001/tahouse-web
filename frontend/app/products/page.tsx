@@ -447,7 +447,7 @@ function ProductListContent() {
         <span
           className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
             filter === "all"
-              ? "bg-brand-green text-white"
+              ? "bg-brand-green-deep text-white"
               : "bg-neutral text-navy/40"
           }`}
         >
@@ -579,7 +579,7 @@ function ProductListContent() {
                 <button
                   type="button"
                   aria-label="Tìm kiếm"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center rounded-lg bg-brand-green p-2 text-white shadow-xs hover:bg-[#68a83a] transition-all cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center rounded-lg bg-brand-green-deep p-2 text-white shadow-xs hover:bg-brand-green-deeper transition-all cursor-pointer"
                 >
                   <Search size={15} />
                 </button>
@@ -599,7 +599,7 @@ function ProductListContent() {
                   onClick={() => handleSelectBrand("all")}
                   className={`flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-xl px-5 text-xs font-extrabold uppercase tracking-wider transition-all duration-300 ${
                     selectedBrand.toLowerCase() === "all"
-                      ? "border-2 border-brand-green bg-brand-green text-white shadow-md shadow-brand-green/25"
+                      ? "border-2 border-brand-green bg-brand-green-deep text-white shadow-sm"
                       : "border-2 border-navy/20 bg-white text-navy font-bold hover:border-brand-green hover:text-brand-green shadow-xs"
                   }`}
                 >
@@ -874,7 +874,7 @@ function ProductListContent() {
                                 setIsPriceDropdownOpen(false);
                                 setPage(1);
                               }}
-                              className="flex-1 rounded-xl bg-brand-green py-2 text-center text-xs font-bold text-white hover:bg-lime-dark shadow-xs transition-all cursor-pointer"
+                              className="flex-1 rounded-xl bg-brand-green-deep py-2 text-center text-xs font-bold text-white hover:bg-brand-green-deeper shadow-xs transition-all cursor-pointer"
                             >
                               Áp dụng
                             </button>
@@ -974,7 +974,7 @@ function ProductListContent() {
                     onClick={() => setViewMode("grid-large")}
                     className={`p-2 rounded-lg transition-all cursor-pointer ${
                       viewMode === "grid-large"
-                        ? "bg-brand-green text-white shadow-xs"
+                        ? "bg-brand-green-deep text-white shadow-xs"
                         : "text-navy/60 hover:text-navy hover:bg-neutral"
                     }`}
                     title="Hiển thị thẻ to (2 cột)"
@@ -987,7 +987,7 @@ function ProductListContent() {
                     onClick={() => setViewMode("grid")}
                     className={`p-2 rounded-lg transition-all cursor-pointer ${
                       viewMode === "grid"
-                        ? "bg-brand-green text-white shadow-xs"
+                        ? "bg-brand-green-deep text-white shadow-xs"
                         : "text-navy/60 hover:text-navy hover:bg-neutral"
                     }`}
                     title="Hiển thị lưới vừa (3 cột)"
@@ -1000,7 +1000,7 @@ function ProductListContent() {
                     onClick={() => setViewMode("list")}
                     className={`p-2 rounded-lg transition-all cursor-pointer ${
                       viewMode === "list"
-                        ? "bg-brand-green text-white shadow-xs"
+                        ? "bg-brand-green-deep text-white shadow-xs"
                         : "text-navy/60 hover:text-navy hover:bg-neutral"
                     }`}
                     title="Hiển thị dạng danh sách (Hàng ngang)"

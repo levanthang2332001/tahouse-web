@@ -687,7 +687,7 @@ export default function ProductDetailView({
                       loading="eager"
                       fetchPriority="high"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 60vw, 550px"
-                      className="object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                      className="object-contain pointer-events-none"
                     />
                   ) : (
                     <div className="text-xs font-semibold text-navy/40">Không có ảnh</div>
@@ -753,7 +753,7 @@ export default function ProductDetailView({
                               alt={`${displayName} lắp đặt thực tế ${i + 1}`}
                               fill
                               sizes="(max-width: 1024px) 25vw, 140px"
-                              className="object-cover transition-transform group-hover:scale-105"
+                              className="object-cover"
                             />
                             {showMore && (
                               <span className="absolute inset-0 flex items-center justify-center bg-navy/60 text-sm font-bold text-white">
@@ -1219,7 +1219,7 @@ export default function ProductDetailView({
                           alt={`Kích thước kỹ thuật ${displayName}`}
                           fill
                           sizes="(max-width: 1024px) 100vw, 30vw"
-                          className="object-contain p-2 group-hover:scale-105 transition-transform"
+                          className="object-contain p-2"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center pointer-events-none">
                           <span className="opacity-0 group-hover:opacity-100 rounded-lg bg-black/75 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs transition-opacity flex items-center gap-1 shadow-sm">
@@ -1420,7 +1420,7 @@ export default function ProductDetailView({
                         }}
                         className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border-2 transition-all cursor-pointer bg-white p-1 ${
                           lightboxIndex === idx
-                            ? "border-brand-green scale-105 shadow-md shadow-brand-green/30"
+                            ? "border-brand-green scale-105 shadow-sm"
                             : "border-white/30 opacity-60 hover:opacity-100"
                         }`}
                       >

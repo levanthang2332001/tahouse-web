@@ -110,7 +110,7 @@ export default function BrandsSection() {
           <h2 className="font-sans text-2xl font-extrabold uppercase tracking-wide text-navy sm:text-3xl lg:text-4xl">
             {content.home.partners.title}
           </h2>
-          <p className="mt-3 font-sans text-xl font-bold text-brand-green sm:text-2xl lg:text-[28px]">
+          <p className="mt-3 font-sans text-xl font-bold text-brand-green-ink sm:text-2xl lg:text-[28px]">
             {content.home.partners.subtitle}
           </p>
           <p className="mx-auto mt-4 max-w-2xl text-sm font-medium leading-relaxed text-navy/55 sm:text-base">

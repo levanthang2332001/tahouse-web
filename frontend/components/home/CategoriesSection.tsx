@@ -57,9 +57,9 @@ export default function CategoriesSection() {
           className="flex flex-col md:flex-row md:items-end md:justify-between text-left mb-12 gap-6"
         >
           <div className="space-y-3 max-w-3xl">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-champagne">
+            <p className="text-xs font-bold uppercase tracking-widest text-champagne-ink">
               DỊCH VỤ CỦA CHÚNG TÔI
-            </h3>
+            </p>
             <h2 className="font-sans text-3xl font-bold leading-tight text-navy md:text-4xl">
               Giải pháp toàn diện<br />cho không gian sống hiện đại
             </h2>
@@ -110,14 +110,14 @@ export default function CategoriesSection() {
                   <div className="p-6 lg:p-7 pt-5">
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex-grow">
-                        <h4 className="text-base lg:text-lg font-bold uppercase tracking-wide text-navy group-hover:text-brand-green transition-colors leading-tight min-h-[3rem] lg:min-h-[3.5rem] flex items-center">
+                        <h3 className="text-base lg:text-lg font-bold uppercase tracking-wide text-navy group-hover:text-brand-green-ink transition-colors leading-tight min-h-[3rem] lg:min-h-[3.5rem] flex items-center">
                           {service.title}
-                        </h4>
+                        </h3>
                         <p
                           className={`mt-2 text-sm font-bold leading-relaxed ${
                             typeof total === "number"
-                              ? "text-brand-green"
-                              : "text-navy/45"
+                              ? "text-brand-green-ink"
+                              : "text-navy/60"
                           }`}
                         >
                           {countLabel}

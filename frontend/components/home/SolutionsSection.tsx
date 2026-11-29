@@ -28,9 +28,9 @@ export default function SolutionsSection() {
       >
         {/* Left text panel */}
         <motion.div variants={slideInLeft} className="text-left lg:w-1/3">
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-brand-green">
+          <p className="mb-3 text-xs font-bold uppercase tracking-widest text-brand-green-ink">
             {content.home.solutions.prefix}
-          </h3>
+          </p>
           <h2 className="mb-6 whitespace-pre-line font-sans text-3xl font-bold leading-tight text-navy md:text-4xl">
             {content.home.solutions.title}
           </h2>

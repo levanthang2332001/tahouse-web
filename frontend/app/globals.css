@@ -17,6 +17,14 @@
   --font-cursive: var(--font-sans);
   --color-navy: #062B3D;
   --color-brand-green: #79C143;
+  /* Text-safe shades of the brand colors (WCAG AA 4.5:1): */
+  /* white text on a green fill */
+  --color-brand-green-deep: #4E7F2A;
+  --color-brand-green-deeper: #426C23;
+  /* green text on white / cream */
+  --color-brand-green-ink: #487527;
+  /* small champagne text on white / cream */
+  --color-champagne-ink: #866A32;
   --color-lime: #79C143;
   --color-lime-dark: #64a635;
   --color-cream: #F8F7F3;

@@ -42,9 +42,9 @@ export default function StatsSection() {
                 <Icon size={24} strokeWidth={1.8} />
               </div>
               <div className="min-w-0 pt-0.5">
-                <h3 className="font-sans text-base font-bold leading-snug text-navy md:text-lg">
+                <h2 className="font-sans text-base font-bold leading-snug text-navy md:text-lg">
                   {stat.title}
-                </h3>
+                </h2>
                 <div className="mt-2.5 mb-2.5 h-[3px] w-9 rounded-full bg-brand-green" />
                 <p className="text-sm font-medium leading-relaxed text-navy/55 md:text-[15px]">
                   {stat.desc}

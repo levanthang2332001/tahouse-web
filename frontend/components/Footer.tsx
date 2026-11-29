@@ -107,7 +107,7 @@ export default function Footer() {
 
           {/* Dịch vụ */}
           <div className="flex flex-col items-start lg:col-span-2 lg:pl-2">
-            <h4 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">Dịch vụ</h4>
+            <h3 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">Dịch vụ</h3>
             <ul className="space-y-3 text-left text-[13px] font-semibold text-navy/70">
               {SERVICE_LINKS.map(({ href, label }) => (
                 <li key={label}>
@@ -121,9 +121,9 @@ export default function Footer() {
 
           {/* Chính sách */}
           <div className="flex flex-col items-start lg:col-span-2">
-            <h4 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">
+            <h3 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">
               Chính sách
-            </h4>
+            </h3>
             <ul className="space-y-3 text-left text-[13px] font-semibold text-navy/70">
               {POLICY_CORE_LINKS.map(({ href, label }) => (
                 <li key={href}>
@@ -141,9 +141,9 @@ export default function Footer() {
 
           {/* Về TA HOUSE */}
           <div className="flex flex-col items-start lg:col-span-2">
-            <h4 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">
+            <h3 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">
               Về TA HOUSE
-            </h4>
+            </h3>
             <ul className="space-y-3 text-left text-[13px] font-semibold text-navy/70">
               {ABOUT_LINKS.map(({ href, label }) => (
                 <li key={href}>
@@ -157,9 +157,9 @@ export default function Footer() {
 
           {/* Liên hệ */}
           <div className="flex flex-col items-start text-left lg:col-span-3 lg:border-l lg:border-gray-light/70 lg:pl-8">
-            <h4 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">
+            <h3 className="mb-5 text-sm font-bold uppercase tracking-wider text-navy">
               Liên hệ
-            </h4>
+            </h3>
             <ul className="space-y-3.5">
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />

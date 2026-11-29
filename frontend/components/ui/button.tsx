@@ -21,7 +21,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const variantStyles = {
       default: "bg-navy text-white hover:bg-navy/90 shadow-sm",
       brand:
-        "bg-brand-green text-white hover:bg-[#68a83a] shadow-sm shadow-brand-green/20",
+        "bg-brand-green-deep text-white hover:bg-brand-green-deeper shadow-sm",
       destructive:
         "bg-rose-600 text-white hover:bg-rose-700 shadow-sm shadow-rose-600/20",
       outline:

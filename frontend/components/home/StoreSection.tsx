@@ -44,9 +44,9 @@ export default function StoreSection() {
         className="mx-auto max-w-[1440px] px-6 lg:px-12"
       >
         <motion.div variants={fadeUpSlow} className="mb-12 text-left">
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-brand-green">
+          <p className="mb-3 text-xs font-bold uppercase tracking-widest text-brand-green-ink">
             {STORE_COPY.prefix}
-          </h3>
+          </p>
           <h2 className="mb-4 whitespace-normal font-sans text-3xl font-bold leading-tight text-navy sm:whitespace-nowrap md:text-4xl">
             {STORE_COPY.title}
           </h2>
@@ -99,7 +99,7 @@ export default function StoreSection() {
             className="flex flex-col justify-center gap-8 lg:col-span-5"
           >
             <div>
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-brand-green">
+              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-brand-green-ink">
                 {store.tradeName}
               </p>
               <h3 className="font-sans text-2xl font-bold leading-tight text-navy sm:text-3xl">
@@ -140,7 +140,7 @@ export default function StoreSection() {
                 href={store.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-3 bg-brand-green px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
+                className="inline-flex items-center justify-center gap-3 bg-brand-green-deep px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
               >
                 {STORE_COPY.ctaDirections}
                 <ArrowRight className="h-4 w-4" />
