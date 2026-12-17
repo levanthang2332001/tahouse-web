@@ -39,9 +39,7 @@
       { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOShardedTagCache"] }],
-  "images": {
-    // next/image optimization through Cloudflare Images
-    "binding": "IMAGES"
-  }
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOShardedTagCache"] }]
+  // No "images" binding on purpose: the Free plan allows 5,000 unique transformations a month, and once they are
+  // used up /_next/image throws (error 9422, shown as 1101). Without the binding OpenNext serves the original image.
 }
