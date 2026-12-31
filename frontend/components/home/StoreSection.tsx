@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Clock, MapPin, Phone } from "lucide-react";
+import { ArrowRight, Clock, ImageOff, MapPin, Phone } from "lucide-react";
 import { staggerContainer, fadeUp, fadeUpSlow } from "@/lib/motion-variants";
 import { STORE_COPY, STORE_IMAGES } from "@/data/home-data";
 import { useStoreInfo } from "@/context/StoreInfoContext";
@@ -17,6 +17,7 @@ export default function StoreSection() {
       : STORE_IMAGES,
   );
   const [active, setActive] = useState(0);
+  const [locationIndex, setLocationIndex] = useState(0);
 
   useEffect(() => {
     fetch("/api/settings", { cache: "no-store" })
@@ -29,7 +30,18 @@ export default function StoreSection() {
       .catch(() => {});
   }, []);
 
-  const featured = images[active] ?? images[0] ?? "/store/2.jpg";
+  // The main showroom first (album from the "Ảnh Showroom" tab), then each other branch with its own photos
+  const locations = [
+    { id: "main", name: store.showroomName, address: store.address, mapUrl: store.mapUrl, images },
+    ...store.branches,
+  ];
+  const location = locations[locationIndex] ?? locations[0];
+  const gallery = location.images;
+  const featured = gallery[active] ?? gallery[0];
+  const selectLocation = (index: number) => {
+    setLocationIndex(index);
+    setActive(0);
+  };
 
   return (
     <section
@@ -55,27 +67,60 @@ export default function StoreSection() {
           </p>
         </motion.div>
 
+        {locations.length > 1 && (
+          <motion.div
+            variants={fadeUp}
+            role="tablist"
+            aria-label="Chọn showroom"
+            className="-mx-6 mb-8 flex gap-2 overflow-x-auto px-6 pb-1 invisible-scrollbar lg:mx-0 lg:px-0"
+          >
+            {locations.map((loc, idx) => (
+              <button
+                key={loc.id}
+                type="button"
+                role="tab"
+                aria-selected={idx === locationIndex}
+                onClick={() => selectLocation(idx)}
+                className={`shrink-0 cursor-pointer border px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+                  idx === locationIndex
+                    ? "border-navy bg-navy text-cream"
+                    : "border-navy/20 text-navy/75 hover:border-brand-green hover:text-brand-green"
+                }`}
+              >
+                {loc.name}
+              </button>
+            ))}
+          </motion.div>
+        )}
+
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           <motion.div variants={fadeUp} className="lg:col-span-7">
             <div className="relative aspect-[3/4] overflow-hidden rounded-sm bg-gray-200 shadow-xs sm:max-h-[680px] sm:aspect-auto sm:h-[min(680px,85vw)]">
-              <Image
-                key={featured}
-                src={featured}
-                alt={`Showroom TA HOUSE — ảnh ${active + 1}`}
-                fill
-                sizes="(max-width: 1024px) 100vw, 720px"
-                className="object-cover object-center"
-                priority={false}
-              />
+              {featured ? (
+                <Image
+                  key={featured}
+                  src={featured}
+                  alt={`${location.name} — ảnh ${active + 1}`}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 720px"
+                  className="object-cover object-center"
+                  priority={false}
+                />
+              ) : (
+                <div className="flex h-full min-h-[320px] flex-col items-center justify-center gap-3 bg-gray-100 text-navy/45">
+                  <ImageOff className="h-10 w-10" strokeWidth={1.5} />
+                  <span className="text-sm font-semibold">Ảnh {location.name} đang được cập nhật</span>
+                </div>
+              )}
             </div>
 
             <div className="mt-3 flex gap-2 sm:gap-2.5 overflow-x-auto py-1 invisible-scrollbar">
-              {images.map((src, idx) => (
+              {gallery.length > 1 && gallery.map((src, idx) => (
                 <button
                   key={`${src}-${idx}`}
                   type="button"
                   onClick={() => setActive(idx)}
-                  aria-label={`Xem ảnh showroom ${idx + 1}`}
+                  aria-label={`Xem ảnh ${location.name} ${idx + 1}`}
                   className={`relative h-16 w-12 shrink-0 overflow-hidden rounded-sm bg-gray-200 transition-[box-shadow,opacity] sm:h-20 sm:w-14 cursor-pointer ${
                     active === idx
                       ? "ring-2 ring-brand-green ring-offset-2 ring-offset-cream"
@@ -103,14 +148,14 @@ export default function StoreSection() {
                 {store.tradeName}
               </p>
               <h3 className="font-sans text-2xl font-bold leading-tight text-navy sm:text-3xl">
-                {store.showroomName}
+                {location.name}
               </h3>
             </div>
 
             <ul className="space-y-5 text-sm leading-relaxed text-navy/80 sm:text-base">
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brand-green" />
-                <span>{store.address}</span>
+                <span>{location.address}</span>
               </li>
               <li className="flex gap-3">
                 <Phone className="mt-0.5 h-5 w-5 shrink-0 text-brand-green" />
@@ -137,7 +182,7 @@ export default function StoreSection() {
 
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <a
-                href={store.mapUrl}
+                href={location.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-3 bg-brand-green-deep px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90"

@@ -21,6 +21,8 @@ export interface StoreAddress {
   address: string;
   mapUrl?: string;
   isMain?: boolean;
+  /** Ảnh của chi nhánh; ảnh đầu tiên là ảnh đại diện */
+  images?: string[];
 }
 
 export interface StoreOpeningHours {

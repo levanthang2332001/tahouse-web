@@ -176,6 +176,18 @@ export class AddressItemDto {
   @IsOptional()
   @IsBoolean()
   isMain?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Ảnh của chi nhánh (tối đa 20; ảnh đầu tiên là ảnh đại diện)',
+    type: [String],
+    example: ['https://pub-xxx.r2.dev/store/chi-nhanh-q7.jpg'],
+  })
+  @IsOptional()
+  @IsArray({ message: 'Danh sách ảnh chi nhánh phải là một mảng' })
+  @ArrayMaxSize(20, { message: 'Tối đa 20 ảnh mỗi chi nhánh' })
+  @IsString({ each: true, message: 'Mỗi đường dẫn ảnh chi nhánh phải là chuỗi ký tự' })
+  @Matches(IMAGE_SRC_REGEX, { each: true, message: IMAGE_SRC_MESSAGE })
+  images?: string[];
 }
 
 export class OpeningHoursDto {

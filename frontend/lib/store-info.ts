@@ -1,6 +1,10 @@
 import { COMPANY_LEGAL } from "@/data/company-legal";
 import { STORE_IMAGES } from "@/data/home-data";
+import { toStoreBranches, type StoreBranch } from "@/lib/store-branches";
 import type { StorePhoneNumber, StoreSettings } from "@/lib/types/store-settings";
+
+export { mapsSearchUrl, toStoreBranches, type StoreBranch } from "@/lib/store-branches";
+
 
 /** Public contact details rendered across the storefront (header, footer, product pages, floating buttons). */
 export interface StoreInfo {
@@ -18,6 +22,8 @@ export interface StoreInfo {
   mapUrl: string;
   workingHours: string;
   storeImages: string[];
+  /** Other showrooms (the main one is name/address/mapUrl above), in the admin's order */
+  branches: StoreBranch[];
 }
 
 /** Hardcoded values used until the settings API answers, and for any field it leaves empty. */
@@ -36,7 +42,10 @@ export const FALLBACK_STORE_INFO: StoreInfo = {
   mapUrl: COMPANY_LEGAL.mapsUrl,
   workingHours: COMPANY_LEGAL.workingHours,
   storeImages: STORE_IMAGES,
+  branches: [],
 };
+
+
 
 /** Dialable form for `tel:` links: digits, keeping a leading "+" */
 export const toTel = (phone: string) => phone.trim().replace(/(?!^\+)\D/g, "");
@@ -89,5 +98,6 @@ export function toStoreInfo(settings: StoreSettings | null | undefined): StoreIn
       Array.isArray(settings.storeImages) && settings.storeImages.length > 0
         ? settings.storeImages
         : f.storeImages,
+    branches: toStoreBranches(addresses, main),
   };
 }

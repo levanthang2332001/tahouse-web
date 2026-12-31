@@ -44,7 +44,8 @@ function toInput(s: StoreSettings): StoreSettingsInput {
     socialLinks: { ...s.socialLinks },
     phoneNumbers: (s.phoneNumbers ?? []).map((p) => ({ ...p })),
     emails: (s.emails ?? []).map((e) => ({ ...e })),
-    addresses: (s.addresses ?? []).map((a) => ({ ...a })),
+    // Branches (edited in the Showroom tab) pass through unchanged, photos included
+    addresses: (s.addresses ?? []).map((a) => ({ ...a, images: [...(a.images ?? [])] })),
     openingHours: { ...s.openingHours, text: s.openingHours?.text ?? "" },
   };
 }

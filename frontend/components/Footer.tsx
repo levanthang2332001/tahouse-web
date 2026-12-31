@@ -164,9 +164,19 @@ export default function Footer() {
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
                 <span className="text-[13px] font-semibold leading-relaxed text-navy/75">
+                  {store.branches.length > 0 && <span className="block text-navy">{store.showroomName}</span>}
                   {store.address}
                 </span>
               </li>
+              {store.branches.map((b) => (
+                <li key={b.id} className="flex gap-3">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
+                  <span className="text-[13px] font-semibold leading-relaxed text-navy/75">
+                    <span className="block text-navy">{b.name}</span>
+                    {b.address}
+                  </span>
+                </li>
+              ))}
               <li className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
                 <span className="text-[13px] font-semibold leading-relaxed text-navy/75">

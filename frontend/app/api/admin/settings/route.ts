@@ -71,6 +71,18 @@ function imageList(value: unknown, label: string, min: number, max: number): str
   });
 }
 
+/** Showroom chính và các chi nhánh khác (mỗi chi nhánh tối đa 20 ảnh) */
+function pickAddresses(value: unknown) {
+  return list(value, "Địa chỉ").map((a, i) => ({
+    id: text(a.id, "ID") || undefined,
+    branchName: required(a.branchName, `Tên chi nhánh #${i + 1}`),
+    address: required(a.address, `Địa chỉ #${i + 1}`, MAX_ADDRESS),
+    mapUrl: url(a.mapUrl, `Link bản đồ #${i + 1}`),
+    isMain: a.isMain === true,
+    images: imageList(a.images ?? [], `ảnh của chi nhánh "${text(a.branchName, "Tên chi nhánh")}"`, 0, 20),
+  }));
+}
+
 /**
  * Validates the body and keeps only fields the backend DTO accepts, so malformed or stray client data never
  * reaches the API. Throws InputError with a user-facing message.
@@ -105,6 +117,12 @@ function pickSettingsInput(body: unknown): Partial<StoreSettingsInput> {
   // Các tab ảnh (banner hero / showroom / ưu đãi) chỉ gửi danh sách ảnh, không gửi cả form thông tin cửa hàng
   if (body.storeName === undefined && Object.keys(imageLists).length > 0) {
     return imageLists;
+  }
+
+  // Khung "Chi nhánh khác" (tab Showroom) chỉ gửi danh sách địa chỉ
+  if (body.storeName === undefined && body.addresses !== undefined) {
+    if (Object.keys(imageLists).length > 0) throw new InputError("Chi nhánh phải được lưu riêng");
+    return { addresses: pickAddresses(body.addresses) };
   }
 
   const social = body.socialLinks === undefined ? {} : body.socialLinks;
@@ -142,13 +160,7 @@ function pickSettingsInput(body: unknown): Partial<StoreSettingsInput> {
         isPrimary: e.isPrimary === true,
       };
     }),
-    addresses: list(body.addresses, "Địa chỉ").map((a, i) => ({
-      id: text(a.id, "ID") || undefined,
-      branchName: required(a.branchName, `Tên chi nhánh #${i + 1}`),
-      address: required(a.address, `Địa chỉ #${i + 1}`, MAX_ADDRESS),
-      mapUrl: url(a.mapUrl, `Link bản đồ #${i + 1}`),
-      isMain: a.isMain === true,
-    })),
+    addresses: pickAddresses(body.addresses),
     openingHours: {
       text: required(hours.text, "Giờ mở cửa hiển thị"),
       weekdays: text(hours.weekdays, "Giờ Thứ 2 – Thứ 6") || undefined,

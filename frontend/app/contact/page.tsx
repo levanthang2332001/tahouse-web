@@ -36,9 +36,29 @@ export default async function ContactPage() {
               <MapPin className="h-5 w-5 text-brand-green" />
               <h2 className="text-sm font-semibold uppercase tracking-wider text-navy">Địa chỉ</h2>
             </div>
-            <p className="text-sm font-bold leading-relaxed text-navy/70">
-              {store.address}
-            </p>
+            {store.branches.length === 0 ? (
+              <p className="text-sm font-bold leading-relaxed text-navy/70">{store.address}</p>
+            ) : (
+              <ul className="space-y-4">
+                {[
+                  { id: "main", name: store.showroomName, address: store.address, mapUrl: store.mapUrl },
+                  ...store.branches,
+                ].map((loc) => (
+                  <li key={loc.id}>
+                    <p className="text-sm font-bold text-navy">{loc.name}</p>
+                    <p className="text-sm font-semibold leading-relaxed text-navy/70">{loc.address}</p>
+                    <a
+                      href={loc.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold text-brand-green-ink underline-offset-2 hover:underline"
+                    >
+                      Chỉ đường
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <div className="rounded-2xl border border-gray-light bg-cream p-6">
             <div className="mb-4 flex items-center gap-3">

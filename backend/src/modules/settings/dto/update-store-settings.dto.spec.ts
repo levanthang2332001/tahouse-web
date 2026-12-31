@@ -84,3 +84,25 @@ describe('UpdateStoreSettingsDto productMenu', () => {
     expect(await errorsFor({ productMenu: menu })).toEqual(['productMenu']);
   });
 });
+
+describe('UpdateStoreSettingsDto branch images', () => {
+  const branch = (images: unknown) => ({
+    addresses: [{ branchName: 'Chi nhánh Q7', address: '1 Nguyễn Văn Linh', images }],
+  });
+
+  it('keeps images on each branch and accepts none', async () => {
+    expect(await errorsFor(branch(['/store/q7.jpg', 'https://cdn.example.com/q7-2.jpg']))).toEqual([]);
+    expect(await errorsFor(branch(undefined))).toEqual([]);
+    expect(await errorsFor(branch([]))).toEqual([]);
+
+    const dto = plainToInstance(UpdateStoreSettingsDto, branch(['/store/q7.jpg']));
+    await validate(dto, { whitelist: true });
+    expect(dto.addresses?.[0].images).toEqual(['/store/q7.jpg']);
+  });
+
+  it('rejects unsafe paths and more than 20 images', async () => {
+    expect(await errorsFor(branch(['javascript:alert(1)']))).toEqual(['addresses']);
+    expect(await errorsFor(branch(['//evil.example.com/a.jpg']))).toEqual(['addresses']);
+    expect(await errorsFor(branch(Array.from({ length: 21 }, () => '/a.jpg')))).toEqual(['addresses']);
+  });
+});
