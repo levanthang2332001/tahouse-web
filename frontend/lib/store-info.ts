@@ -1,6 +1,7 @@
 import { COMPANY_LEGAL } from "@/data/company-legal";
 import { STORE_IMAGES } from "@/data/home-data";
 import { toStoreBranches, type StoreBranch } from "@/lib/store-branches";
+import { DEFAULT_HERO_BANNER_SRCS, resolveHeroBannerSrcs } from "@/lib/hero-banners";
 import type { StorePhoneNumber, StoreSettings } from "@/lib/types/store-settings";
 
 export { mapsSearchUrl, toStoreBranches, type StoreBranch } from "@/lib/store-branches";
@@ -24,6 +25,8 @@ export interface StoreInfo {
   storeImages: string[];
   /** Other showrooms (the main one is name/address/mapUrl above), in the admin's order */
   branches: StoreBranch[];
+  /** Home hero photos, in display order (admin: Cài đặt → Banner Hero) */
+  heroBanners: string[];
 }
 
 /** Hardcoded values used until the settings API answers, and for any field it leaves empty. */
@@ -43,6 +46,7 @@ export const FALLBACK_STORE_INFO: StoreInfo = {
   workingHours: COMPANY_LEGAL.workingHours,
   storeImages: STORE_IMAGES,
   branches: [],
+  heroBanners: [...DEFAULT_HERO_BANNER_SRCS],
 };
 
 
@@ -99,5 +103,6 @@ export function toStoreInfo(settings: StoreSettings | null | undefined): StoreIn
         ? settings.storeImages
         : f.storeImages,
     branches: toStoreBranches(addresses, main),
+    heroBanners: resolveHeroBannerSrcs(settings.heroBanners),
   };
 }

@@ -36,6 +36,11 @@ export interface BannerListSettingsProps {
   recommendedMin?: number;
   /** Danh sách hiển thị khi cấu hình chưa có field này */
   fallback: string[];
+  /**
+   * Chuyển danh sách đã lưu thành danh sách đang hiển thị trên site (vd. hero coi mặc định cũ của backend là
+   * "chưa cấu hình"). Khai báo ngoài component để tham chiếu ổn định (nằm trong deps của effect tải dữ liệu).
+   */
+  resolveSaved?: (saved: unknown) => string[];
   /** Thư mục upload trên R2 */
   uploadFolder: string;
   /** Tỷ lệ khung xem trước, vd. "aspect-video" */
@@ -55,6 +60,7 @@ export default function BannerListSettings({
   max,
   recommendedMin = min,
   fallback,
+  resolveSaved,
   uploadFolder,
   previewAspectClass = "aspect-video",
   uploadHint,
@@ -85,7 +91,11 @@ export default function BannerListSettings({
 
         const settings: StoreSettings = data.settings || {};
         const saved = settings[field];
-        const list = Array.isArray(saved) && saved.length >= min ? saved : fallback;
+        const list = resolveSaved
+          ? resolveSaved(saved)
+          : Array.isArray(saved) && saved.length >= min
+            ? saved
+            : fallback;
 
         setBanners(list);
         setInitialBanners(list);
@@ -106,7 +116,7 @@ export default function BannerListSettings({
     return () => {
       cancelled = true;
     };
-  }, [field, label, min, fallback]);
+  }, [field, label, min, fallback, resolveSaved]);
 
   const saveBannersDirectly = async (list: string[]) => {
     if (list.length < min || list.length > max) return;

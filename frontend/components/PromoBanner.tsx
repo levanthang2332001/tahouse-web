@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const AUTOPLAY_MS = 6000;
 
@@ -36,11 +37,14 @@ export default function PromoBanner({ className = "" }: { className?: string }) 
 
   const count = banners?.length ?? 0;
 
+  // Hẹn lại mỗi khi đổi slide: bấm trái/phải hay chấm thì đủ 6 giây mới tự chuyển tiếp
   useEffect(() => {
     if (count <= 1) return;
-    const timer = setInterval(() => setActive((prev) => (prev + 1) % count), AUTOPLAY_MS);
-    return () => clearInterval(timer);
-  }, [count]);
+    const timer = setTimeout(() => setActive((prev) => (prev + 1) % count), AUTOPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [active, count]);
+
+  const step = (delta: number) => setActive((prev) => (((prev + delta) % count) + count) % count);
 
   if (banners === null) {
     return <div className={`aspect-[16/5] animate-pulse rounded-2xl bg-gray-light/40 ${className}`} />;
@@ -65,6 +69,27 @@ export default function PromoBanner({ className = "" }: { className?: string }) 
           loading="eager"
         />
       </AnimatePresence>
+
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label="Banner ưu đãi trước"
+            className="absolute top-1/2 left-2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/80 text-navy shadow-md backdrop-blur-sm transition hover:bg-white md:left-4 md:h-11 md:w-11"
+          >
+            <ChevronLeft className="h-4 w-4 md:h-5 md:w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label="Banner ưu đãi tiếp theo"
+            className="absolute top-1/2 right-2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/80 text-navy shadow-md backdrop-blur-sm transition hover:bg-white md:right-4 md:h-11 md:w-11"
+          >
+            <ChevronRight className="h-4 w-4 md:h-5 md:w-5" />
+          </button>
+        </>
+      )}
 
       {count > 1 && (
         <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-2">
