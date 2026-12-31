@@ -96,6 +96,11 @@ export const products = sqliteTable(
     index('products_subcategory_idx').on(table.subcategorySlug),
     index('products_price_idx').on(table.price),
     index('products_priority_idx').on(table.priority),
+    // Default list order (priority, newest first): lets D1 read only the page instead of sorting every row
+    index('products_priority_created_idx').on(
+      table.priority,
+      sql`${table.createdAt} desc`,
+    ),
     index('products_status_idx').on(table.status),
   ],
 );

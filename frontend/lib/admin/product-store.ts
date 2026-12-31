@@ -7,8 +7,11 @@ import type { Product, ProductsListResponse } from "@/lib/types/product";
 
 /** Cache tag for everything read from the backend catalog (list + detail); admin writes expire it. */
 export const PRODUCTS_CACHE_TAG = "products";
-/** Shared-cache lifetime. Admin writes expire it right away, so this only bounds staleness from other writers. */
-export const PRODUCTS_CACHE_SECONDS = 10 * 60;
+/**
+ * Shared-cache lifetime. Admin writes expire it right away, so this only bounds staleness from other writers
+ * (scripts, direct DB edits). Every expiry costs a full-catalog load on D1's 5M rows/day free tier.
+ */
+export const PRODUCTS_CACHE_SECONDS = 60 * 60;
 
 async function loadCatalog(): Promise<Product[]> {
   const data = await backendFetch<ProductsListResponse>("/products/locks?page=1&limit=2500");

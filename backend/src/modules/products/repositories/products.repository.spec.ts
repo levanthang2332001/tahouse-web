@@ -166,6 +166,104 @@ describe('ProductsRepository', () => {
     });
   });
 
+  describe('findAllPaginated', () => {
+    const CATEGORY_ID = 'cat-1';
+    /** Row in the column order of the list select. */
+    const asListRow = (overrides: Record<string, unknown> = {}) =>
+      Object.keys(
+        (repository as any).getProductListSelect() as Record<string, unknown>,
+      ).map((key) => ({ ...dbRow, ...overrides })[key] ?? null);
+
+    const respondWith = (productRows: unknown[][], count = 0) => {
+      respond = (q) => {
+        if (q.sql.includes('count(*)')) return [[count]];
+        if (q.sql.includes('from "brands"'))
+          return [[BRAND_ID, 'Kassler', 'kassler']];
+        if (q.sql.includes('from "categories"'))
+          return [
+            ['other', BRAND_ID, 'Khóa Cửa Gỗ', 'cua-go'],
+            [CATEGORY_ID, BRAND_ID, 'Khóa Đại Sảnh', 'dai-sanh'],
+          ];
+        if (q.sql.includes('from "subcategories"'))
+          return [['sub-1', CATEGORY_ID, 'Khóa Face ID', 'face-id']];
+        if (q.sql.includes('from "products"')) return productRows;
+        return [];
+      };
+    };
+
+    it('reads products without joins and resolves brand / category names from the lookup tables', async () => {
+      respondWith([asListRow()]);
+      const result = await repository.findAllPaginated({ page: 1, limit: 12 });
+
+      const productQuery = queries.find((q) =>
+        q.sql.includes('from "products"'),
+      );
+      expect(productQuery?.sql.toLowerCase()).not.toContain('join');
+      expect(result.items[0]).toMatchObject({
+        id: 'kl-989f',
+        brand: 'Kassler',
+        brandSlug: 'kassler',
+        categoryName: 'Khóa Đại Sảnh',
+        subcategoryName: 'Khóa Face ID',
+        imageUrl: `${IMAGE_BASE_URL}/products/kl-989f.jpg`,
+      });
+    });
+
+    it('skips count(*) when the page is not full (e.g. the full-catalog load)', async () => {
+      respondWith([asListRow(), asListRow({ id: 'x', slug: 'x' })]);
+      const result = await repository.findAllPaginated({
+        page: 1,
+        limit: 2500,
+      });
+      expect(queries.some((q) => q.sql.includes('count(*)'))).toBe(false);
+      expect(result.total).toBe(2);
+    });
+
+    it('counts when the page is full, since more rows may follow', async () => {
+      respondWith([asListRow()], 40);
+      const result = await repository.findAllPaginated({ page: 1, limit: 1 });
+      expect(queries.some((q) => q.sql.includes('count(*)'))).toBe(true);
+      expect(result.total).toBe(40);
+    });
+
+    it('findAllRaw: whole catalog without joins, names filled in', async () => {
+      const rawColumns = Object.keys(
+        (repository as any).getProductAggregationSelect() as Record<
+          string,
+          unknown
+        >,
+      ).filter(
+        (k) =>
+          !['brand', 'brandSlug', 'categoryName', 'subcategoryName'].includes(
+            k,
+          ),
+      );
+      respondWith([rawColumns.map((k) => dbRow[k] ?? null)]);
+      const [row] = await repository.findAllRaw();
+      const productQuery = queries.find((q) =>
+        q.sql.includes('from "products"'),
+      );
+      expect(productQuery?.sql.toLowerCase()).not.toContain('join');
+      expect(row).toMatchObject({
+        code: 'KL-989F',
+        brand: 'Kassler',
+        categoryName: 'Khóa Đại Sảnh',
+        subcategoryName: 'Khóa Face ID',
+        warrantyText: '3 năm',
+      });
+    });
+
+    it('leaves names empty when the product does not match a category of its brand', async () => {
+      respondWith([asListRow({ category: 'khong-ton-tai' })]);
+      const result = await repository.findAllPaginated({ page: 1, limit: 12 });
+      expect(result.items[0]).toMatchObject({
+        brand: 'Kassler',
+        categoryName: '',
+        subcategoryName: '',
+      });
+    });
+  });
+
   describe('updateProduct', () => {
     it('updates WHERE id = <DB uuid> and re-reads the row', async () => {
       respond = (q) =>

@@ -41,6 +41,36 @@ import type {
 
 const DEFAULT_PRIORITY = 9999;
 
+/** Columns of getProductAggregationSelect() that come from the joined brand/category/subcategory tables */
+const JOINED_NAME_COLUMNS = new Set([
+  'brand',
+  'brandSlug',
+  'categoryName',
+  'subcategoryName',
+]);
+
+interface TaxonomyNames {
+  resolve(
+    brandId: string | null | undefined,
+    categorySlug: string | null | undefined,
+    subcategorySlug: string | null | undefined,
+  ): {
+    brand?: { id: string; name: string; slug: string };
+    category?: {
+      id: string;
+      brandId: string | null;
+      name: string;
+      slug: string;
+    };
+    subcategory?: {
+      id: string;
+      categoryId: string | null;
+      name: string;
+      slug: string;
+    };
+  };
+}
+
 @Injectable()
 export class ProductsRepository {
   private readonly imageBaseUrl: string;
@@ -114,6 +144,80 @@ export class ProductsRepository {
       variants: products.variants,
       priority: products.priority,
       createdAt: products.createdAt,
+    };
+  }
+
+  /**
+   * Only the product columns a list card needs: no JOIN, so D1 reads one row per product instead of
+   * also scanning brands/categories/subcategories for each (names come from loadTaxonomyNames()).
+   */
+  private getProductListSelect() {
+    const full = this.getProductAggregationSelect();
+    return {
+      id: full.id,
+      code: full.code,
+      slug: full.slug,
+      name: full.name,
+      brandId: full.brandId,
+      category: full.category,
+      subcategory: full.subcategory,
+      imageUrl: full.imageUrl,
+      price: full.price,
+      originalPrice: full.originalPrice,
+      discountPercent: full.discountPercent,
+      priceRange: full.priceRange,
+      features: full.features,
+      has_variants: full.has_variants,
+    };
+  }
+
+  /**
+   * Brand / category / subcategory names, read once (three small tables) and matched in memory,
+   * the same way the detail query's LEFT JOINs match them (by slug or by name).
+   */
+  private async loadTaxonomyNames(): Promise<TaxonomyNames> {
+    const [brandRows, categoryRows, subcategoryRows] = await Promise.all([
+      this.db
+        .select({ id: brands.id, name: brands.name, slug: brands.slug })
+        .from(brands),
+      this.db
+        .select({
+          id: categories.id,
+          brandId: categories.brandId,
+          name: categories.name,
+          slug: categories.slug,
+        })
+        .from(categories),
+      this.db
+        .select({
+          id: subcategories.id,
+          categoryId: subcategories.categoryId,
+          name: subcategories.name,
+          slug: subcategories.slug,
+        })
+        .from(subcategories),
+    ]);
+    const brandById = new Map(brandRows.map((b) => [b.id, b]));
+    return {
+      resolve(brandId, categorySlug, subcategorySlug) {
+        const brand = brandId ? brandById.get(brandId) : undefined;
+        const category = categorySlug
+          ? categoryRows.find(
+              (c) =>
+                c.brandId === brandId &&
+                (c.slug === categorySlug || c.name === categorySlug),
+            )
+          : undefined;
+        const subcategory =
+          category && subcategorySlug
+            ? subcategoryRows.find(
+                (sc) =>
+                  sc.categoryId === category.id &&
+                  (sc.slug === subcategorySlug || sc.name === subcategorySlug),
+              )
+            : undefined;
+        return { brand, category, subcategory };
+      },
     };
   }
 
@@ -211,56 +315,48 @@ export class ProductsRepository {
       orderByClause = [desc(products.price)];
     }
 
-    const [rows, countResult] = await Promise.all([
+    const [rows, names] = await Promise.all([
       this.db
-        .select(this.getProductAggregationSelect())
+        .select(this.getProductListSelect())
         .from(products)
-        .leftJoin(brands, eq(products.brandId, brands.id))
-        .leftJoin(
-          categories,
-          and(
-            eq(products.brandId, categories.brandId),
-            or(
-              eq(products.categorySlug, categories.slug),
-              eq(products.categorySlug, categories.name),
-            ),
-          ),
-        )
-        .leftJoin(
-          subcategories,
-          and(
-            eq(categories.id, subcategories.categoryId),
-            or(
-              eq(products.subcategorySlug, subcategories.slug),
-              eq(products.subcategorySlug, subcategories.name),
-            ),
-          ),
-        )
         .where(whereClause)
         .orderBy(...orderByClause)
         .limit(limit)
         .offset(offset),
-      this.db
-        .select({ count: sql<number>`count(*)` })
-        .from(products)
-        .where(whereClause),
+      this.loadTaxonomyNames(),
     ]);
 
-    const total = Number(countResult[0]?.count || 0);
+    // A short page already tells the total; count(*) (a scan of every matching row) only when it cannot
+    const total =
+      rows.length < limit && (rows.length > 0 || offset === 0)
+        ? offset + rows.length
+        : Number(
+            (
+              await this.db
+                .select({ count: sql<number>`count(*)` })
+                .from(products)
+                .where(whereClause)
+            )[0]?.count || 0,
+          );
 
     const items: IProductListItem[] = rows.map((r) => {
       const features = Array.isArray(r.features) ? r.features : [];
+      const {
+        brand: brandRow,
+        category: categoryRow,
+        subcategory: subcategoryRow,
+      } = names.resolve(r.brandId, r.category, r.subcategory);
       return {
         id: r.slug || r.id,
         code: r.code,
         name: r.name,
         brandId: r.brandId ?? null,
-        brand: r.brand,
-        brandSlug: r.brandSlug,
+        brand: brandRow?.name ?? '',
+        brandSlug: brandRow?.slug ?? '',
         category: r.category,
-        categoryName: r.categoryName,
+        categoryName: categoryRow?.name ?? '',
         subcategory: r.subcategory,
-        subcategoryName: r.subcategoryName,
+        subcategoryName: subcategoryRow?.name ?? '',
         imageUrl: resolveMediaUrl(r.imageUrl || '', this.imageBaseUrl),
         price: r.price,
         originalPrice: r.originalPrice,
@@ -706,30 +802,30 @@ export class ProductsRepository {
     return Array.isArray(deletedRows) && deletedRows.length > 0;
   }
 
+  /** Every product with its names; one plain read of products plus the three small taxonomy tables. */
   async findAllRaw(): Promise<any[]> {
-    return await this.db
-      .select(this.getProductAggregationSelect())
-      .from(products)
-      .leftJoin(brands, eq(products.brandId, brands.id))
-      .leftJoin(
-        categories,
-        and(
-          eq(products.brandId, categories.brandId),
-          or(
-            eq(products.categorySlug, categories.slug),
-            eq(products.categorySlug, categories.name),
-          ),
-        ),
-      )
-      .leftJoin(
-        subcategories,
-        and(
-          eq(categories.id, subcategories.categoryId),
-          or(
-            eq(products.subcategorySlug, subcategories.slug),
-            eq(products.subcategorySlug, subcategories.name),
-          ),
-        ),
+    const productColumns = Object.fromEntries(
+      Object.entries(this.getProductAggregationSelect()).filter(
+        ([key]) => !JOINED_NAME_COLUMNS.has(key),
+      ),
+    ) as Record<string, any>;
+    const [rows, names] = await Promise.all([
+      this.db.select(productColumns).from(products),
+      this.loadTaxonomyNames(),
+    ]);
+    return rows.map((r: any) => {
+      const { brand, category, subcategory } = names.resolve(
+        r.brandId,
+        r.category,
+        r.subcategory,
       );
+      return {
+        ...r,
+        brand: brand?.name ?? '',
+        brandSlug: brand?.slug ?? '',
+        categoryName: category?.name ?? '',
+        subcategoryName: subcategory?.name ?? '',
+      };
+    });
   }
 }

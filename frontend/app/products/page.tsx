@@ -271,20 +271,16 @@ function ProductListContent() {
     [brandFacets, brands],
   );
 
-  // Tự động cuộn tới thương hiệu đang chọn trên thanh thương hiệu
+  // Tự động cuộn tới thương hiệu đang chọn trên thanh thương hiệu.
+  // Chỉ cuộn ngang trong thanh: scrollIntoView cuộn cả trang về thanh thương hiệu, mà effect này
+  // chạy lại mỗi lần "Xem thêm" (brandFacets đổi) → trang bị kéo lên đầu.
   useEffect(() => {
-    if (selectedBrand && selectedBrand !== "all") {
-      const el = document.getElementById(
-        `brand-pill-${selectedBrand.toLowerCase()}`,
-      );
-      if (el) {
-        el.scrollIntoView({
-          behavior: "smooth",
-          block: "nearest",
-          inline: "center",
-        });
-      }
-    }
+    if (!selectedBrand || selectedBrand === "all") return;
+    const el = document.getElementById(`brand-pill-${selectedBrand.toLowerCase()}`);
+    const bar = el?.parentElement;
+    if (!el || !bar) return;
+    const left = el.offsetLeft - bar.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [selectedBrand, visibleBrands]);
 
   useEffect(() => {
