@@ -5,11 +5,11 @@ import { mapsSearchUrl, toStoreBranches } from "../../lib/store-branches.ts";
 const main = { id: "addr-main", branchName: "Showroom Thủ Đức", address: "961A Kha Vạn Cân", isMain: true, images: ["/store/x.jpg"] };
 
 test("branches: every address except the main one, in the admin's order, with their photos", () => {
-  const q7 = { id: "q7", branchName: " Showroom Quận 7 ", address: "1 Nguyễn Văn Linh", mapUrl: "https://maps.app.goo.gl/q7", images: ["https://pub-a.r2.dev/store/q7.jpg", "/store/q7-2.jpg"] };
+  const q7 = { id: "q7", branchName: " Showroom Quận 7 ", address: "1 Nguyễn Văn Linh", mapUrl: "https://maps.app.goo.gl/q7", phone: " 0909 123.456 ", images: ["https://pub-a.r2.dev/store/q7.jpg", "/store/q7-2.jpg"] };
   const bd = { id: "bd", branchName: "Bình Dương", address: "2 Đại lộ Bình Dương" };
   assert.deepEqual(toStoreBranches([q7, main, bd], main), [
-    { id: "q7", name: "Showroom Quận 7", address: "1 Nguyễn Văn Linh", mapUrl: "https://maps.app.goo.gl/q7", images: ["https://pub-a.r2.dev/store/q7.jpg", "/store/q7-2.jpg"] },
-    { id: "bd", name: "Bình Dương", address: "2 Đại lộ Bình Dương", mapUrl: mapsSearchUrl("2 Đại lộ Bình Dương"), images: [] },
+    { id: "q7", name: "Showroom Quận 7", address: "1 Nguyễn Văn Linh", mapUrl: "https://maps.app.goo.gl/q7", phone: "0909 123.456", phoneTel: "0909123456", images: ["https://pub-a.r2.dev/store/q7.jpg", "/store/q7-2.jpg"] },
+    { id: "bd", name: "Bình Dương", address: "2 Đại lộ Bình Dương", mapUrl: mapsSearchUrl("2 Đại lộ Bình Dương"), phone: "", phoneTel: "", images: [] },
   ]);
 });
 

@@ -178,6 +178,15 @@ export class AddressItemDto {
   isMain?: boolean;
 
   @ApiPropertyOptional({
+    description: 'Số điện thoại riêng của chi nhánh (trống = dùng hotline chung)',
+    example: '0909 123 456',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[0-9+().\s-]{6,20}$/, { message: 'Số điện thoại chi nhánh không hợp lệ' })
+  phone?: string;
+
+  @ApiPropertyOptional({
     description: 'Ảnh của chi nhánh (tối đa 20; ảnh đầu tiên là ảnh đại diện)',
     type: [String],
     example: ['https://pub-xxx.r2.dev/store/chi-nhanh-q7.jpg'],

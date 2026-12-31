@@ -71,6 +71,12 @@ function imageList(value: unknown, label: string, min: number, max: number): str
   });
 }
 
+function optionalPhone(value: unknown, label: string): string | undefined {
+  const v = text(value, label, 30);
+  if (v && !PHONE_RE.test(v)) throw new InputError(`${label} không hợp lệ`);
+  return v || undefined;
+}
+
 /** Showroom chính và các chi nhánh khác (mỗi chi nhánh tối đa 20 ảnh) */
 function pickAddresses(value: unknown) {
   return list(value, "Địa chỉ").map((a, i) => ({
@@ -79,6 +85,7 @@ function pickAddresses(value: unknown) {
     address: required(a.address, `Địa chỉ #${i + 1}`, MAX_ADDRESS),
     mapUrl: url(a.mapUrl, `Link bản đồ #${i + 1}`),
     isMain: a.isMain === true,
+    phone: optionalPhone(a.phone, `Số điện thoại chi nhánh #${i + 1}`),
     images: imageList(a.images ?? [], `ảnh của chi nhánh "${text(a.branchName, "Tên chi nhánh")}"`, 0, 20),
   }));
 }

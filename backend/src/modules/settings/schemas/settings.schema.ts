@@ -29,6 +29,8 @@ export interface IStoreAddress {
   address: string;
   mapUrl?: string;
   isMain?: boolean;
+  /** Số điện thoại riêng của chi nhánh; trống = dùng hotline chung */
+  phone?: string;
   /** Ảnh của chi nhánh; ảnh đầu tiên là ảnh đại diện */
   images?: string[];
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { AlertCircle, Building2, Loader2, Map as MapIcon, MapPin, Plus, RefreshCw, RotateCcw, Store, Trash2 } from "lucide-react";
+import { AlertCircle, Building2, Loader2, Map as MapIcon, MapPin, Phone, Plus, RefreshCw, RotateCcw, Store, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
@@ -11,13 +11,14 @@ import type { StoreAddress, StoreSettings } from "@/lib/types/store-settings";
 type Errors = Record<string, string>;
 
 const URL_RE = /^https?:\/\/\S+$/i;
+const PHONE_RE = /^[0-9+().\s-]{6,20}$/;
 
 /** The main showroom is the one marked main (first entry as fallback); every other address is a branch */
 const mainIndexOf = (addresses: StoreAddress[]) =>
   addresses.length === 0 ? -1 : Math.max(addresses.findIndex((a) => a.isMain), 0);
 
 const copy = (addresses: StoreAddress[] | undefined) =>
-  (addresses ?? []).map((a) => ({ ...a, mapUrl: a.mapUrl ?? "", images: [...(a.images ?? [])] }));
+  (addresses ?? []).map((a) => ({ ...a, mapUrl: a.mapUrl ?? "", phone: a.phone ?? "", images: [...(a.images ?? [])] }));
 
 /** Stable id for a branch added here (only called from the "Thêm chi nhánh" click) */
 const newBranchId = () => `addr-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -31,6 +32,8 @@ function validate(addresses: StoreAddress[]): Errors {
     if (!a.address.trim()) errors[`addr.${i}`] = "Không được để trống";
     const map = a.mapUrl?.trim();
     if (map && !URL_RE.test(map)) errors[`map.${i}`] = "Link phải bắt đầu bằng https://";
+    const phone = a.phone?.trim();
+    if (phone && !PHONE_RE.test(phone)) errors[`phone.${i}`] = "Số điện thoại không hợp lệ";
   });
   return errors;
 }
@@ -226,7 +229,7 @@ export default function BranchesSettings() {
                 <Trash2 size={13} /> Xoá chi nhánh
               </Button>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
               <Field label="Tên chi nhánh" icon={Store} iconClassName="text-[#db2777]" error={errors[`branch.${i}`]}>
                 <Input
                   value={b.branchName}
@@ -241,6 +244,16 @@ export default function BranchesSettings() {
                   placeholder="Số nhà, đường, phường, quận, tỉnh/thành"
                   onChange={(e) => setBranch(i, { address: e.target.value })}
                   {...invalid(`addr.${i}`)}
+                />
+              </Field>
+              <Field label="Số điện thoại (không bắt buộc)" icon={Phone} iconClassName="text-[#3f8f1f]" error={errors[`phone.${i}`]}>
+                <Input
+                  type="tel"
+                  inputMode="tel"
+                  value={b.phone ?? ""}
+                  placeholder="Trống = dùng hotline chung"
+                  onChange={(e) => setBranch(i, { phone: e.target.value })}
+                  {...invalid(`phone.${i}`)}
                 />
               </Field>
               <Field label="Link chỉ đường (không bắt buộc)" icon={MapIcon} iconClassName="text-[#c2700a]" error={errors[`map.${i}`]}>
@@ -307,8 +320,8 @@ export default function BranchesSettings() {
       </div>
       {branchIndexes.length > 0 && (
         <p className="text-[11px] text-navy/50">
-          Không có link chỉ đường thì nút &quot;Chỉ đường&quot; tự mở Google Maps theo địa chỉ. Chi nhánh chưa có ảnh sẽ hiện
-          ảnh giữ chỗ.
+          Không có số điện thoại thì chi nhánh hiện hotline chung. Không có link chỉ đường thì nút &quot;Chỉ đường&quot; tự
+          mở Google Maps theo địa chỉ. Chi nhánh chưa có ảnh sẽ hiện ảnh giữ chỗ.
         </p>
       )}
     </section>

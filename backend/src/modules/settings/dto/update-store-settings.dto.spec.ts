@@ -106,3 +106,20 @@ describe('UpdateStoreSettingsDto branch images', () => {
     expect(await errorsFor(branch(Array.from({ length: 21 }, () => '/a.jpg')))).toEqual(['addresses']);
   });
 });
+
+describe('UpdateStoreSettingsDto branch phone', () => {
+  const withPhone = (phone: unknown) => ({
+    addresses: [{ branchName: 'Chi nhánh Q7', address: '1 Nguyễn Văn Linh', phone }],
+  });
+
+  it('accepts a phone number or none', async () => {
+    expect(await errorsFor(withPhone('0909 123 456'))).toEqual([]);
+    expect(await errorsFor(withPhone('+84 (28) 3812-3456'))).toEqual([]);
+    expect(await errorsFor(withPhone(undefined))).toEqual([]);
+  });
+
+  it('rejects text that is not a phone number', async () => {
+    expect(await errorsFor(withPhone('gọi tôi'))).toEqual(['addresses']);
+    expect(await errorsFor(withPhone('12'))).toEqual(['addresses']);
+  });
+});

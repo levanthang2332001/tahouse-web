@@ -174,6 +174,11 @@ export default function Footer() {
                   <span className="text-[13px] font-semibold leading-relaxed text-navy/75">
                     <span className="block text-navy">{b.name}</span>
                     {b.address}
+                    {b.phone && (
+                      <a href={`tel:${b.phoneTel}`} className="block transition-colors hover:text-brand-green">
+                        ĐT: {b.phone}
+                      </a>
+                    )}
                   </span>
                 </li>
               ))}

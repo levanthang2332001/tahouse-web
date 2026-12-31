@@ -41,12 +41,20 @@ export default async function ContactPage() {
             ) : (
               <ul className="space-y-4">
                 {[
-                  { id: "main", name: store.showroomName, address: store.address, mapUrl: store.mapUrl },
+                  { id: "main", name: store.showroomName, address: store.address, mapUrl: store.mapUrl, phone: "", phoneTel: "" },
                   ...store.branches,
                 ].map((loc) => (
                   <li key={loc.id}>
                     <p className="text-sm font-bold text-navy">{loc.name}</p>
                     <p className="text-sm font-semibold leading-relaxed text-navy/70">{loc.address}</p>
+                    {loc.phone && (
+                      <a
+                        href={`tel:${loc.phoneTel}`}
+                        className="block text-sm font-bold text-navy transition-colors hover:text-brand-green"
+                      >
+                        ĐT: {loc.phone}
+                      </a>
+                    )}
                     <a
                       href={loc.mapUrl}
                       target="_blank"

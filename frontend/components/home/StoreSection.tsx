@@ -32,12 +32,20 @@ export default function StoreSection() {
 
   // The main showroom first (album from the "Ảnh Showroom" tab), then each other branch with its own photos
   const locations = [
-    { id: "main", name: store.showroomName, address: store.address, mapUrl: store.mapUrl, images },
+    { id: "main", name: store.showroomName, address: store.address, mapUrl: store.mapUrl, phone: "", phoneTel: "", images },
     ...store.branches,
   ];
   const location = locations[locationIndex] ?? locations[0];
   const gallery = location.images;
   const featured = gallery[active] ?? gallery[0];
+  // A branch with its own number shows only that one; otherwise the shared hotline numbers
+  const phones = location.phone
+    ? [{ label: location.phone, tel: location.phoneTel }]
+    : [
+        { label: store.phone, tel: store.phoneTel },
+        { label: store.phoneSecondary, tel: store.phoneSecondaryTel },
+      ].filter((p) => p.label);
+  const callTel = phones[0]?.tel ?? store.phoneTel;
   const selectLocation = (index: number) => {
     setLocationIndex(index);
     setActive(0);
@@ -160,18 +168,11 @@ export default function StoreSection() {
               <li className="flex gap-3">
                 <Phone className="mt-0.5 h-5 w-5 shrink-0 text-brand-green" />
                 <span className="flex flex-col gap-1">
-                  <a
-                    href={`tel:${store.phoneTel}`}
-                    className="transition-colors hover:text-brand-green"
-                  >
-                    {store.phone}
-                  </a>
-                  <a
-                    href={`tel:${store.phoneSecondaryTel}`}
-                    className="transition-colors hover:text-brand-green"
-                  >
-                    {store.phoneSecondary}
-                  </a>
+                  {phones.map((p) => (
+                    <a key={p.tel} href={`tel:${p.tel}`} className="transition-colors hover:text-brand-green">
+                      {p.label}
+                    </a>
+                  ))}
                 </span>
               </li>
               <li className="flex gap-3">
@@ -191,7 +192,7 @@ export default function StoreSection() {
                 <ArrowRight className="h-4 w-4" />
               </a>
               <a
-                href={`tel:${store.phoneTel}`}
+                href={`tel:${callTel}`}
                 className="inline-flex items-center justify-center gap-3 border border-navy px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-navy transition-all hover:bg-navy hover:text-cream"
               >
                 {STORE_COPY.ctaCall}

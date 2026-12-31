@@ -6,8 +6,15 @@ export interface StoreBranch {
   name: string;
   address: string;
   mapUrl: string;
+  /** The branch's own number, "" when it uses the shared hotline */
+  phone: string;
+  /** Dialable form of phone for tel: links */
+  phoneTel: string;
   images: string[];
 }
+
+/** Dialable form for `tel:` links: digits, keeping a leading "+" */
+const toTel = (phone: string) => phone.trim().replace(/(?!^\+)\D/g, "");
 
 const IMAGE_SRC_RE = /^(\/(?!\/)|https:\/\/)\S+$/i;
 
@@ -25,6 +32,17 @@ export function toStoreBranches(addresses: StoreAddress[], main: StoreAddress | 
     const images = (Array.isArray(a.images) ? a.images : [])
       .map((src) => (typeof src === "string" ? src.trim() : ""))
       .filter((src) => IMAGE_SRC_RE.test(src));
-    return [{ id: a.id?.trim() || `branch-${i}`, name, address, mapUrl: a.mapUrl?.trim() || mapsSearchUrl(address), images }];
+    const phone = a.phone?.trim() ?? "";
+    return [
+      {
+        id: a.id?.trim() || `branch-${i}`,
+        name,
+        address,
+        mapUrl: a.mapUrl?.trim() || mapsSearchUrl(address),
+        phone,
+        phoneTel: toTel(phone),
+        images,
+      },
+    ];
   });
 }
